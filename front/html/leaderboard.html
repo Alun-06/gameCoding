@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>幻想学院 · 排行榜</title>
+<link rel="stylesheet" href="../css/game-style.css">
+<link rel="stylesheet" href="../css/game-scene.css">
+<style>
+.scene {
+  min-height: 100vh;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 50% 16%, rgba(78, 200, 220, 0.14), transparent 28%),
+    radial-gradient(circle at 18% 76%, rgba(240, 190, 90, 0.12), transparent 22%),
+    radial-gradient(circle at 82% 78%, rgba(210, 90, 90, 0.12), transparent 24%),
+    linear-gradient(180deg, #101325 0%, #0b0e18 48%, #06070c 100%);
+  color: var(--text-primary);
+}
+.scene::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(90deg, rgba(255,255,255,0.03) 1px, transparent 1px),
+    linear-gradient(0deg, rgba(255,255,255,0.022) 1px, transparent 1px);
+  background-size: 92px 92px;
+  mask-image: radial-gradient(ellipse at center, #000 0%, transparent 76%);
+}
+.tower-floor {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 34%;
+  pointer-events: none;
+  background:
+    linear-gradient(90deg, rgba(255,255,255,0.03) 1px, transparent 1px),
+    linear-gradient(180deg, rgba(44, 44, 74, 0.2), rgba(7, 8, 12, 0.95));
+  background-size: 74px 100%;
+  border-top: 2px solid rgba(78,200,220,0.16);
+  box-shadow: inset 0 22px 46px rgba(0,0,0,0.54);
+}
+.rank-hud {
+  position: absolute;
+  top: 14px;
+  left: 18px;
+  right: 18px;
+  z-index: 40;
+  display: grid;
+  grid-template-columns: minmax(230px, 1fr) minmax(360px, 1.45fr) minmax(230px, 1fr);
+  gap: 12px;
+  align-items: stretch;
+}
+.hud-panel {
+  border: 1px solid rgba(78,200,220,0.24);
+  border-radius: 8px;
+  background: linear-gradient(180deg, rgba(14, 19, 33, 0.94), rgba(6, 8, 14, 0.86));
+  box-shadow: 0 12px 28px rgba(0,0,0,0.38), inset 0 1px rgba(255,255,255,0.04);
+  padding: 10px 12px;
+}
+.rank-title {
+  color: #9fe9ff;
+  font-size: 1.04rem;
+  text-shadow: 0 0 18px rgba(78,200,220,0.34);
+}
+.rank-sub {
+  margin-top: 4px;
+  color: var(--text-dim);
+  font-size: 0.54rem;
+}
+.season-panel {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 14px;
+  align-items: center;
+}
+.season-num {
+  color: #c6f7ff;
+  font-size: 1.55rem;
+  font-family: var(--font-title);
+}
+.season-track {
+  height: 12px;
+  border-radius: 999px;
+  background: rgba(0,0,0,0.38);
+  border: 1px solid rgba(255,255,255,0.08);
+  overflow: hidden;
+}
+.season-fill {
+  width: 78%;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #4ec8c8, #8f72ff, #f0c85a);
+  box-shadow: 0 0 18px rgba(78,200,220,0.36);
+}
+.season-label {
+  color: var(--text-dim);
+  font-size: 0.54rem;
+  text-align: right;
+}
+.hud-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.hud-btn {
+  min-height: 38px;
+  padding: 0 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 6px;
+  border: 1px solid rgba(78,200,220,0.34);
+  background: rgba(78,200,220,0.08);
+  color: #c8f6ff;
+  font-size: 0.62rem;
+  text-decoration: none;
+}
+.podium-zone {
+  position: absolute;
+  z-index: 15;
+  left: 4%;
+  right: 4%;
+  top: 106px;
+  height: 248px;
+  display: grid;
+  grid-template-columns: 1fr 1.2fr 1fr;
+  gap: 18px;
+  align-items: end;
+}
+.podium-card {
+  position: relative;
+  border-radius: 8px;
+  border: 1px solid rgba(78,200,220,0.2);
+  background:
+    radial-gradient(circle at 50% 0%, rgba(78,200,220,0.16), transparent 38%),
+    linear-gradient(180deg, rgba(16, 20, 34, 0.94), rgba(7, 8, 12, 0.88));
+  box-shadow: 0 18px 42px rgba(0,0,0,0.42), inset 0 1px rgba(255,255,255,0.04);
+  padding: 14px;
+  min-height: 190px;
+}
+.podium-card.gold {
+  border-color: rgba(240,190,90,0.5);
+  box-shadow: 0 0 34px rgba(240,190,90,0.16), 0 18px 42px rgba(0,0,0,0.44);
+}
+.podium-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  color: var(--text-dim);
+  font-size: 0.52rem;
+}
+.podium-avatar {
+  width: 86px;
+  height: 86px;
+  border-radius: 50%;
+  margin: 14px auto 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 2.3rem;
+  background: radial-gradient(circle, rgba(255,255,255,0.24), rgba(0,0,0,0.2));
+  border: 2px solid rgba(255,255,255,0.16);
+}
+.gold .podium-avatar {
+  background: radial-gradient(circle, rgba(255,248,210,0.36), rgba(182,124,28,0.82));
+  border-color: rgba(255,232,155,0.42);
+  box-shadow: 0 0 24px rgba(240,190,90,0.38);
+}
+.podium-name {
+  text-align: center;
+  color: #e7f4ff;
+  font-size: 0.8rem;
+}
+.podium-score {
+  text-align: center;
+  color: #9fe9ff;
+  font-size: 0.58rem;
+  margin-top: 4px;
+}
+.podium-block {
+  width: 92px;
+  height: 80px;
+  margin: 12px auto 0;
+  border-radius: 6px 6px 0 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-title);
+  font-size: 1.2rem;
+}
+.podium-card.gold .podium-block {
+  background: linear-gradient(180deg, #f0c850, #9d7a2f);
+  color: #281d08;
+  height: 92px;
+  width: 104px;
+}
+.podium-card.silver .podium-block {
+  background: linear-gradient(180deg, #d6d9e0, #7d8796);
+  color: #1c2028;
+}
+.podium-card.bronze .podium-block {
+  background: linear-gradient(180deg, #d08a42, #71401d);
+  color: #201008;
+}
+.rank-board {
+  position: absolute;
+  z-index: 14;
+  left: 4%;
+  right: 4%;
+  top: 372px;
+  bottom: 28px;
+  display: grid;
+  grid-template-columns: minmax(360px, 1.3fr) minmax(260px, 0.78fr);
+  gap: 16px;
+  min-height: 0;
+}
+.rank-panel,
+.my-panel {
+  border: 1px solid rgba(78,200,220,0.22);
+  border-radius: 8px;
+  background: linear-gradient(180deg, rgba(16, 19, 30, 0.92), rgba(7, 8, 12, 0.88));
+  box-shadow: 0 16px 38px rgba(0,0,0,0.38), inset 0 1px rgba(255,255,255,0.035);
+  padding: 12px;
+}
+.panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  color: #9fe9ff;
+  font-size: 0.72rem;
+  margin-bottom: 10px;
+}
+.panel-head span {
+  color: var(--text-dim);
+  font-size: 0.52rem;
+}
+.rank-list {
+  display: grid;
+  gap: 6px;
+  max-height: 100%;
+  overflow: auto;
+}
+.rank-row {
+  display: grid;
+  grid-template-columns: 32px 42px 1fr 90px;
+  align-items: center;
+  gap: 8px;
+  min-height: 42px;
+  padding: 0 10px;
+  border-radius: 6px;
+  background: rgba(255,255,255,0.035);
+  border: 1px solid rgba(255,255,255,0.05);
+  font-size: 0.58rem;
+}
+.rank-row.me {
+  border-color: rgba(78,200,220,0.35);
+  background: rgba(78,200,220,0.08);
+  box-shadow: 0 0 16px rgba(78,200,220,0.08);
+}
+.rank-no {
+  text-align: center;
+  color: #ffd88a;
+  font-weight: bold;
+}
+.rank-avatar {
+  text-align: center;
+  font-size: 1rem;
+}
+.rank-name {
+  color: #e9f7ff;
+}
+.rank-exp {
+  text-align: right;
+  color: #9fe9ff;
+}
+.my-panel {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+.my-rank {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 12px;
+  align-items: center;
+}
+.my-rank-no {
+  color: #9fe9ff;
+  font-size: 2.2rem;
+  font-family: var(--font-title);
+}
+.my-rank-info {
+  color: var(--text-dim);
+  font-size: 0.58rem;
+  line-height: 1.5;
+}
+.my-rank-info .up {
+  color: #57dd9a;
+}
+.rank-tip {
+  margin-top: 14px;
+  padding: 10px;
+  border-radius: 6px;
+  background: rgba(240,190,90,0.06);
+  border: 1px solid rgba(240,190,90,0.14);
+  color: var(--text-dim);
+  font-size: 0.52rem;
+  line-height: 1.5;
+}
+@media (max-width: 980px) {
+  .scene {
+    min-height: auto;
+    overflow: auto;
+    padding: 12px;
+  }
+  .rank-hud,
+  .podium-zone,
+  .rank-board {
+    position: relative;
+    top: auto;
+    left: auto;
+    right: auto;
+    bottom: auto;
+    grid-template-columns: 1fr;
+  }
+  .rank-hud,
+  .podium-zone {
+    margin-bottom: 14px;
+  }
+  .rank-board {
+    margin-bottom: 72px;
+  }
+  .tower-floor {
+    display: none;
+  }
+}
+@media (max-width: 640px) {
+  .rank-list {
+    gap: 8px;
+  }
+  .rank-row {
+    grid-template-columns: 28px 34px 1fr 72px;
+  }
+  .season-panel {
+    grid-template-columns: 1fr;
+  }
+  .season-label {
+    text-align: left;
+  }
+}
+</style>
+</head>
+<body class="scene-fade-in">
+<div class="scene">
+  <div class="tower-floor"></div>
+
+  <header class="rank-hud">
+    <div class="hud-panel">
+      <div class="rank-title">荣誉之塔</div>
+      <div class="rank-sub">赛季排行榜 · 全服竞技 · 冲榜奖励</div>
+    </div>
+    <div class="hud-panel season-panel">
+      <div class="season-num">S12</div>
+      <div class="season-track"><div class="season-fill"></div></div>
+      <div class="season-label">赛季进度 78% · 距离结算还有 12 天</div>
+    </div>
+    <div class="hud-panel hud-actions">
+      <a class="hud-btn" href="arena.html">竞技场</a>
+      <a class="hud-btn" href="index.html">返回地图</a>
+    </div>
+  </header>
+
+  <section class="podium-zone">
+    <div class="podium-card silver" onclick="showRankToast('冰霜法师', 28500, 2)">
+      <div class="podium-head"><span>亚军</span><span>Lv.58</span></div>
+      <div class="podium-avatar">❄</div>
+      <div class="podium-name">冰霜法师</div>
+      <div class="podium-score">28,500 EXP</div>
+      <div class="podium-block">2</div>
+    </div>
+    <div class="podium-card gold" onclick="showRankToast('剑指苍穹', 35800, 1)">
+      <div class="podium-head"><span>冠军</span><span>Lv.72</span></div>
+      <div class="podium-avatar">✦</div>
+      <div class="podium-name">剑指苍穹</div>
+      <div class="podium-score">35,800 EXP</div>
+      <div class="podium-block">1</div>
+    </div>
+    <div class="podium-card bronze" onclick="showRankToast('暗夜猎手', 22100, 3)">
+      <div class="podium-head"><span>季军</span><span>Lv.45</span></div>
+      <div class="podium-avatar">☄</div>
+      <div class="podium-name">暗夜猎手</div>
+      <div class="podium-score">22,100 EXP</div>
+      <div class="podium-block">3</div>
+    </div>
+  </section>
+
+  <main class="rank-board">
+    <section class="rank-panel">
+      <div class="panel-head">
+        <strong>全服排行榜 TOP 10</strong>
+        <span id="rankSummary">实时同步中</span>
+      </div>
+      <div class="rank-list" id="rankList"></div>
+    </section>
+    <aside class="my-panel">
+      <div>
+        <div class="panel-head">
+          <strong>我的排名</strong>
+          <span>当前赛季冲刺</span>
+        </div>
+        <div class="my-rank">
+          <div class="my-rank-no" id="myRankNo">#12</div>
+          <div class="my-rank-info" id="myRankInfo">
+            全服 1,248 名冒险者中<br>
+            <span class="up">上升 3 位</span> · 超越 94.6% 玩家
+          </div>
+        </div>
+        <div class="rank-tip" id="rankTip">继续完成 Boss 挑战、课堂测验和装备收集，可以明显提升赛季排名。</div>
+      </div>
+      <button class="scene-btn" onclick="toastRank('继续冲榜吧，排名会跟着你的成长一起跳动。')">冲击更高</button>
+    </aside>
+  </main>
+</div>
+
+<div class="scene-toast" id="game-toast"></div>
+<script src="../js/game-core.js"></script>
+<script>
+const RANK_DATA = [
+  { rank:1, avatar:'✦', name:'剑指苍穹', exp:35800, level:72 },
+  { rank:2, avatar:'❄', name:'冰霜法师', exp:28500, level:58 },
+  { rank:3, avatar:'☄', name:'暗夜猎手', exp:22100, level:45 },
+  { rank:4, avatar:'⚡', name:'闪电游侠', exp:19800, level:41 },
+  { rank:5, avatar:'☾', name:'Python之神', exp:18200, level:39 },
+  { rank:6, avatar:'✎', name:'月下独酌', exp:16500, level:36 },
+  { rank:7, avatar:'🔥', name:'烈焰使者', exp:15100, level:33 },
+  { rank:8, avatar:'❄', name:'冰封之心', exp:14300, level:31 },
+  { rank:9, avatar:'⚙', name:'百步穿杨', exp:12800, level:29 },
+  { rank:10, avatar:'✪', name:'航海王', exp:11600, level:27 }
+];
+
+function toastRank(text) {
+  if (window.GameState && GameState.showToast) GameState.showToast(text);
+}
+
+function showRankToast(name, exp, rank) {
+  toastRank(`${name} 当前位列第 ${rank} 名，经验值 ${exp.toLocaleString()}。`);
+}
+
+function renderRankBoard() {
+  if (window.GameState && GameState.load) GameState.load();
+  if (window.GameState && GameState.updateUI) GameState.updateUI();
+  const p = window.GameState ? GameState.player : {};
+  const myLevel = p.level || 1;
+  const myExp = p.exp || 0;
+  const myCoins = p.coins || 0;
+  const myGems = p.gems || 0;
+  const myTitle = p.title || '见习学徒';
+  const myBoss = (p.boss_defeated || []).length;
+  const myRank = Math.max(1, 12 - Math.min(6, Math.floor(myLevel / 4) + Math.floor(myBoss / 2)));
+  const myExpTotal = myExp + myLevel * 1000 + myCoins * 5 + myGems * 120 + myBoss * 400;
+
+  document.getElementById('rankSummary').textContent = `本赛季共有 1,248 名冒险者上榜`;
+  document.getElementById('myRankNo').textContent = `#${myRank}`;
+  document.getElementById('myRankInfo').innerHTML = `当前称号：${myTitle}<br><span class="up">战力评分 ${myExpTotal.toLocaleString()}</span> · 根据等级、Boss、金币和宝石综合计算`;
+  document.getElementById('rankTip').textContent = myBoss > 0
+    ? '你已经开始击穿榜单的上层区域了。继续提升技能和装备，会让排名升得更快。'
+    : '先去挑战 Boss 或完成测试试炼，排行榜会更快出现你的名字。';
+
+  const rows = [
+    ...RANK_DATA.map(item => {
+      const cls = item.rank === myRank ? 'rank-row me' : 'rank-row';
+      return `<div class="${cls}" onclick="showRankToast('${item.name}', ${item.exp}, ${item.rank})">
+        <div class="rank-no">#${item.rank}</div>
+        <div class="rank-avatar">${item.avatar}</div>
+        <div class="rank-name">${item.name}<br><span style="color:var(--text-dim);font-size:0.48rem;">Lv.${item.level}</span></div>
+        <div class="rank-exp">${item.exp.toLocaleString()}</div>
+      </div>`;
+    }),
+    `<div class="rank-row me" onclick="toastRank('你当前的排名卡正在闪烁，继续冲榜吧。')">
+      <div class="rank-no" style="color:#9fe9ff;">#${myRank}</div>
+      <div class="rank-avatar">⛨</div>
+      <div class="rank-name">你 · ${p.name || '冒险者'}<br><span style="color:var(--text-dim);font-size:0.48rem;">${myTitle}</span></div>
+      <div class="rank-exp">${myExpTotal.toLocaleString()}</div>
+    </div>`
+  ];
+  document.getElementById('rankList').innerHTML = rows.join('');
+}
+
+renderRankBoard();
+</script>
+</body>
+</html>

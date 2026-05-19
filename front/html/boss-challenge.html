@@ -1,0 +1,621 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>幻想学院 · Boss挑战塔</title>
+<link rel="stylesheet" href="../css/game-style.css">
+<link rel="stylesheet" href="../css/game-scene.css">
+<style>
+:root{--bg-deep:#020005;--accent-gold:#f0a040;--accent-red:#ff4d4d;--accent-purple:#bb86fc;--glass:rgba(255,255,255,0.05);--glass-border:rgba(255,255,255,0.1);--text-main:#e2e8f0;--text-dim:#94a3b8;}
+*{box-sizing:border-box;margin:0;padding:0;}
+html,body{width:100%;height:100%;overflow:hidden;background:var(--bg-deep);color:var(--text-main);user-select:none;}
+.scene-wrapper{position:relative;width:100%;height:100%;background:
+  linear-gradient(rgba(255,255,255,0.025) 1px,transparent 1px),
+  linear-gradient(90deg,rgba(255,255,255,0.018) 1px,transparent 1px),
+  radial-gradient(circle at 50% 38%,#271448 0%,#08030f 52%,#020005 100%);
+  background-size:34px 34px,34px 34px,auto;display:flex;flex-direction:column;align-items:center;transition:filter 0.5s ease;}
+.scene-wrapper::before{content:'';position:absolute;inset:0;pointer-events:none;z-index:1;background:
+  radial-gradient(ellipse at 50% 50%,transparent 0%,transparent 54%,rgba(0,0,0,0.62) 100%),
+  repeating-linear-gradient(0deg,rgba(255,255,255,0.018) 0 1px,transparent 1px 5px);}
+.scene-wrapper>*{position:relative;z-index:2;}
+
+/* 顶部 (10%) */
+.header-sys{height:11vh;width:100%;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:0 34px;z-index:10;background:linear-gradient(180deg,rgba(5,7,16,0.9),rgba(5,7,16,0.35),transparent);border-bottom:1px solid rgba(240,160,64,0.18);}
+.tower-info{display:flex;align-items:center;gap:14px;}
+.tower-mark{width:38px;height:38px;border:1px solid rgba(240,160,64,0.45);border-radius:8px;display:flex;align-items:center;justify-content:center;background:linear-gradient(180deg,rgba(240,160,64,0.14),rgba(0,0,0,0.35));box-shadow:0 0 18px rgba(240,160,64,0.16);}
+.tower-info h1{font-size:1.25rem;letter-spacing:4px;color:var(--accent-gold);text-transform:uppercase;line-height:1;}
+.tower-sub{font-size:0.55rem;color:var(--text-dim);letter-spacing:2px;margin-top:4px;}
+.tower-floor-badge{justify-self:center;display:flex;align-items:center;gap:8px;padding:7px 16px;border:1px solid rgba(187,134,252,0.35);border-radius:999px;background:rgba(10,5,24,0.62);font-family:var(--font-game);font-size:0.52rem;color:#cdb7ff;box-shadow:0 0 18px rgba(187,134,252,0.12);}
+.user-stats{display:flex;justify-content:flex-end;gap:10px;font-size:0.72rem;color:var(--text-dim);}
+.user-stats span{display:flex;align-items:center;gap:4px;padding:5px 10px;border:1px solid rgba(255,255,255,0.1);border-radius:7px;background:rgba(0,0,0,0.24);}
+
+/* 舞台 (55%) */
+.stage-area{height:47vh;width:100%;position:relative;display:flex;justify-content:center;align-items:flex-end;perspective:1000px;}
+.stage-title{position:absolute;top:5%;left:50%;transform:translateX(-50%);text-align:center;pointer-events:none;}
+.stage-title .eyebrow{font-family:var(--font-game);font-size:0.48rem;color:var(--accent-purple);letter-spacing:2px;margin-bottom:6px;}
+.stage-title .nameplate{font-family:var(--font-title);font-size:1rem;color:rgba(255,230,190,0.78);letter-spacing:4px;text-shadow:0 0 18px rgba(240,160,64,0.18);}
+.boss-platform{position:absolute;bottom:-30px;width:400px;height:120px;background:radial-gradient(50% 50% at 50% 50%,rgba(187,134,252,0.2) 0%,transparent 100%);border-radius:50%;transform:rotateX(70deg);box-shadow:0 0 50px rgba(187,134,252,0.1);animation:pulse-plat 3s infinite alternate;}
+@keyframes pulse-plat{from{transform:rotateX(70deg) scale(1);opacity:0.5;}to{transform:rotateX(70deg) scale(1.15);opacity:0.8;}}
+.boss-image-container{z-index:2;position:relative;height:85%;display:flex;align-items:center;}
+.boss-img{max-height:100%;filter:drop-shadow(0 0 40px rgba(0,0,0,0.8));animation:floatBoss 4s ease-in-out infinite;transition:opacity 0.5s;}
+@keyframes floatBoss{0%,100%{transform:translateY(0);}50%{transform:translateY(-18px);}}
+.boss-img.hit{animation:bossHitFlash 0.35s ease-out;}
+.boss-img.shake{animation:bossShake 0.5s ease-out;}
+@keyframes bossHitFlash{0%{filter:brightness(1) drop-shadow(0 0 40px rgba(0,0,0,0.8));}40%{filter:brightness(3) drop-shadow(0 0 80px rgba(255,200,100,1));}100%{filter:brightness(1) drop-shadow(0 0 40px rgba(0,0,0,0.8));}}
+@keyframes bossShake{0%,100%{transform:translateX(0);}15%{transform:translateX(-15px) rotate(-2deg);}35%{transform:translateX(12px) rotate(2deg);}55%{transform:translateX(-8px);}75%{transform:translateX(5px);}}
+
+.nav-btn{position:absolute;top:50%;transform:translateY(-50%);background:var(--glass);border:1px solid var(--glass-border);color:white;width:50px;height:50px;border-radius:50%;cursor:pointer;font-size:1.2rem;transition:all 0.3s;z-index:20;display:flex;justify-content:center;align-items:center;}
+.nav-btn:hover{background:var(--accent-gold);border-color:var(--accent-gold);box-shadow:0 0 20px rgba(240,160,64,0.4);}
+.nav-prev{left:30px;}.nav-next{right:30px;}
+
+/* 情报区 (42%) */
+.info-panel{height:42vh;width:100%;padding:8px 40px 18px;display:flex;flex-direction:column;align-items:center;z-index:10;}
+.boss-card{background:linear-gradient(180deg,rgba(32,43,68,0.9),rgba(8,10,18,0.94));backdrop-filter:blur(12px);border:1px solid rgba(240,160,64,0.28);border-radius:10px;padding:20px 24px;width:100%;max-width:980px;display:grid;grid-template-columns:1.1fr 1.05fr 1.15fr auto;gap:20px;align-items:center;box-shadow:0 20px 46px rgba(0,0,0,0.45),inset 0 1px 0 rgba(255,255,255,0.08);}
+.boss-identity h2{font-size:1.55rem;margin-bottom:4px;color:var(--text-main);}
+.boss-identity .lv{font-size:0.9rem;color:var(--accent-purple);font-weight:bold;}
+.boss-identity .skill-tag{font-size:0.6rem;color:var(--text-dim);margin-top:4px;}
+.boss-lore{font-size:0.62rem;color:var(--text-dim);line-height:1.6;margin-top:8px;}
+.boss-stats{display:flex;justify-content:space-around;border-left:1px solid var(--glass-border);border-right:1px solid var(--glass-border);padding:0 12px;}
+.stat-item{text-align:center;}.stat-label{font-size:0.7rem;color:var(--text-dim);margin-bottom:4px;}.stat-value{font-size:1.2rem;font-weight:bold;}.stat-value.hp{color:var(--accent-red);}.stat-value.atk{color:var(--accent-gold);}
+.boss-intel{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+.intel-chip{min-height:54px;padding:8px 10px;border:1px solid rgba(255,255,255,0.1);border-radius:8px;background:rgba(0,0,0,0.18);}
+.intel-chip .label{display:block;font-size:0.52rem;color:var(--text-dim);margin-bottom:4px;}
+.intel-chip .value{font-size:0.66rem;color:var(--text-main);line-height:1.35;}
+.intel-chip.danger .value{color:#ff9a80;}
+.intel-chip.good .value{color:#80e0a0;}
+.challenge-action{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:8px;}
+.btn-challenge{background:linear-gradient(180deg,#ff7a55,#b91c1c);color:white;border:1px solid rgba(255,180,140,0.4);padding:14px 30px;border-radius:8px;font-size:0.9rem;font-weight:bold;cursor:pointer;transition:transform 0.2s,box-shadow 0.2s;text-transform:uppercase;letter-spacing:2px;white-space:nowrap;}
+.btn-challenge:hover{transform:scale(1.05);box-shadow:0 0 30px rgba(255,77,77,0.4);}
+.btn-challenge.locked{background:linear-gradient(135deg,#444,#222);color:#666;cursor:not-allowed;letter-spacing:2px;font-size:0.75rem;}
+.btn-challenge.locked:hover{transform:none;box-shadow:none;}
+
+/* 层级指示器 */
+.floor-indicator{margin-top:14px;display:flex;gap:8px;flex-wrap:wrap;justify-content:center;}
+.floor-help{margin-top:8px;font-size:0.56rem;color:var(--text-dim);letter-spacing:1px;}
+.floor-group{display:flex;gap:3px;align-items:center;padding:3px 6px;border-radius:6px;transition:all 0.3s;}
+.floor-group.active{background:rgba(240,160,64,0.1);border:1px solid rgba(240,160,64,0.2);}
+.floor-dot{width:8px;height:8px;border-radius:1px;background:rgba(255,255,255,0.12);transform:rotate(45deg);transition:all 0.3s;cursor:pointer;}
+.floor-dot.current{background:var(--accent-gold);box-shadow:0 0 8px rgba(240,160,64,0.6);transform:rotate(45deg) scale(1.4);}
+.floor-dot.defeated{background:#4ec840;box-shadow:0 0 6px rgba(80,200,60,0.3);}
+
+/* 战斗覆盖层 */
+.battle-overlay{position:fixed;inset:0;background:radial-gradient(circle at 50% 42%,rgba(52,18,72,0.8),rgba(0,0,0,0.92) 64%);backdrop-filter:blur(15px);z-index:100;display:none;opacity:0;transition:opacity 0.5s;flex-direction:column;align-items:center;justify-content:center;}
+.battle-overlay.active{display:flex;opacity:1;}
+
+.battle-title{position:absolute;top:18px;left:50%;transform:translateX(-50%);z-index:10;font-family:var(--font-game);font-size:0.56rem;color:var(--accent-gold);letter-spacing:2px;text-align:center;}
+.battle-hud{position:absolute;top:54px;width:88%;max-width:860px;display:flex;justify-content:space-between;align-items:flex-start;gap:24px;z-index:10;}
+.battle-hud .hud-block{flex:1;padding:12px 14px;border:1px solid rgba(255,255,255,0.12);border-radius:8px;background:rgba(5,7,14,0.62);box-shadow:0 10px 26px rgba(0,0,0,0.35);}
+.battle-hud .hud-label{display:flex;justify-content:space-between;font-size:0.65rem;margin-bottom:8px;color:var(--text-dim);}
+.hp-bar{height:10px;background:#222;border-radius:5px;overflow:hidden;border:1px solid rgba(255,255,255,0.08);}
+.hp-fill{height:100%;transition:width 0.4s;border-radius:5px;}
+.hp-fill.player-hp{background:linear-gradient(90deg,#4ade80,#22c55e);}
+.hp-fill.boss-hp{background:linear-gradient(90deg,#ff4d4d,#991b1b);}
+.hp-ghost{height:100%;background:rgba(255,200,60,0.3);transition:width 0.8s ease-out;position:absolute;top:0;left:0;border-radius:5px;}
+
+/* 怒气条 */
+.rage-track{position:absolute;top:130px;width:88%;max-width:860px;height:6px;background:rgba(255,255,255,0.04);border-radius:5px;margin-top:6px;overflow:hidden;border:1px solid rgba(187,134,252,0.18);}
+.rage-fill{height:100%;background:linear-gradient(90deg,#8040c0,#d060f0);transition:width 0.3s;border-radius:2px;}
+
+/* 战斗舞台 */
+.battle-stage-view{position:absolute;inset:136px 0 104px;display:flex;align-items:center;justify-content:center;pointer-events:none;}
+.battle-arena-ring{position:absolute;bottom:6%;left:50%;width:min(760px,86vw);height:190px;transform:translateX(-50%) rotateX(68deg);border-radius:50%;background:radial-gradient(ellipse at center,rgba(187,134,252,0.32),rgba(240,160,64,0.12) 38%,transparent 72%);border:1px solid rgba(187,134,252,0.24);box-shadow:0 0 76px rgba(187,134,252,0.24),inset 0 0 55px rgba(240,160,64,0.1);}
+.battle-boss-wrap{position:relative;z-index:2;display:flex;flex-direction:column;align-items:center;gap:8px;}
+.battle-boss-img{max-height:min(520px,62vh);max-width:min(680px,86vw);object-fit:contain;filter:drop-shadow(0 30px 46px rgba(0,0,0,0.82)) drop-shadow(0 0 46px rgba(187,134,252,0.34));animation:floatBoss 4s ease-in-out infinite;transition:filter 0.2s,transform 0.2s,opacity 0.3s;}
+.battle-boss-img.hit{animation:bossHitFlash 0.35s ease-out;}
+.battle-boss-img.shake{animation:bossShake 0.5s ease-out;}
+.battle-boss-name{font-family:var(--font-title);font-size:0.9rem;color:rgba(255,230,190,0.84);letter-spacing:3px;text-shadow:0 0 16px rgba(240,160,64,0.34);}
+.battle-status-line{position:absolute;bottom:4%;left:50%;transform:translateX(-50%);font-size:0.62rem;color:var(--text-dim);letter-spacing:1px;background:rgba(0,0,0,0.28);border:1px solid rgba(255,255,255,0.08);border-radius:999px;padding:5px 14px;}
+
+/* 问题卡片 */
+.question-card{position:absolute;left:50%;bottom:18px;z-index:24;background:linear-gradient(180deg,rgba(32,43,68,0.97),rgba(8,10,18,0.98));backdrop-filter:blur(12px);border:1px solid rgba(240,160,64,0.34);padding:18px 22px;border-radius:10px;width:min(760px,92vw);max-height:42vh;overflow:auto;text-align:left;box-shadow:0 24px 60px rgba(0,0,0,0.64),inset 0 1px 0 rgba(255,255,255,0.07);transform:translate(-50%,120%);opacity:0;pointer-events:none;transition:transform 0.34s cubic-bezier(0.2,0.8,0.2,1),opacity 0.24s;}
+.question-card.show{transform:translate(-50%,0);opacity:1;pointer-events:all;}
+.question-kicker{font-family:var(--font-game);font-size:0.52rem;color:var(--accent-purple);letter-spacing:2px;margin-bottom:10px;}
+.question-text{font-size:0.92rem;margin-bottom:14px;line-height:1.6;color:var(--text-main);}
+.options-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+.option-btn{background:rgba(255,255,255,0.04);border:1px solid var(--glass-border);color:white;padding:12px 14px;border-radius:8px;cursor:pointer;font-size:0.72rem;transition:all 0.2s;text-align:left;}
+.option-btn:hover{background:rgba(255,255,255,0.08);border-color:var(--accent-purple);}
+.option-btn.right{border-color:#4ec840;background:rgba(40,200,40,0.12);color:#80e080;pointer-events:none;}
+.option-btn.wrong{border-color:#c84040;background:rgba(200,40,40,0.12);color:#f08080;pointer-events:none;}
+.option-btn.disabled{pointer-events:none;opacity:0.6;}
+.q-feedback{text-align:center;margin-top:12px;font-size:0.65rem;min-height:18px;}
+.q-feedback.ok{color:#4ec840;}.q-feedback.fail{color:#f04040;}
+
+/* 技能通知 */
+.skill-alert{position:absolute;top:74px;right:22px;z-index:22;width:min(330px,32vw);max-width:330px;padding:14px 16px 14px 18px;background:linear-gradient(180deg,rgba(24,10,22,0.96),rgba(8,6,14,0.96));border:1px solid rgba(255,80,80,0.3);border-left:5px solid #ff3a3a;border-radius:8px;opacity:0;transform:translateX(34px);transition:all 0.34s cubic-bezier(0.2,0.8,0.2,1);pointer-events:none;box-shadow:0 14px 32px rgba(0,0,0,0.55),0 0 24px rgba(255,40,40,0.16),inset 0 1px 0 rgba(255,255,255,0.08);}
+.skill-alert::before{content:'COMBAT LOG';display:block;margin-bottom:7px;font-family:var(--font-game);font-size:0.44rem;letter-spacing:2px;color:rgba(255,211,107,0.85);}
+.skill-alert.show{opacity:1;transform:translateX(0);}
+.skill-alert .sa-icon{float:left;margin-right:10px;font-size:1.55rem;display:inline-block;animation:alertPulse 0.5s infinite alternate;filter:drop-shadow(0 0 10px rgba(255,60,60,0.5));}
+@keyframes alertPulse{from{transform:scale(1)}to{transform:scale(1.15)}}
+.skill-alert .sa-title{display:block;font-size:0.74rem;color:#ffd0d0;font-weight:bold;margin:1px 0 4px;letter-spacing:1px;}
+.skill-alert .sa-desc{display:block;font-size:0.6rem;color:rgba(235,210,210,0.78);line-height:1.45;}
+
+.boss-skill-warning{position:absolute;top:18px;left:50%;z-index:42;transform:translate(-50%,-140%) scale(0.86);width:min(900px,92vw);padding:18px 24px;text-align:center;pointer-events:none;opacity:0;background:linear-gradient(180deg,rgba(120,0,0,0.96),rgba(28,0,0,0.96));border:2px solid #ff2f2f;border-radius:10px;box-shadow:0 0 28px rgba(255,0,0,0.55),0 0 80px rgba(180,0,0,0.42),inset 0 1px 0 rgba(255,255,255,0.16);}
+.boss-skill-warning.show{animation:bossWarningDrop 1.65s cubic-bezier(0.16,0.9,0.22,1) forwards;}
+.boss-skill-warning .warn-kicker{font-family:var(--font-game);font-size:0.62rem;letter-spacing:4px;color:#ffd36b;margin-bottom:8px;text-shadow:0 0 12px rgba(255,211,107,0.8);}
+.boss-skill-warning .warn-title{font-family:Impact,'Arial Black',sans-serif;font-size:clamp(2rem,6vw,5.2rem);line-height:0.95;color:#ff2d2d;-webkit-text-stroke:2px #ffd0a0;text-shadow:0 5px 0 #460000,0 0 18px rgba(255,0,0,0.9),0 0 46px rgba(255,72,0,0.5);letter-spacing:3px;}
+.boss-skill-warning .warn-desc{margin-top:8px;font-size:0.8rem;color:#ffe0e0;letter-spacing:2px;}
+@keyframes bossWarningDrop{0%{opacity:0;transform:translate(-50%,-140%) scale(0.86);}14%{opacity:1;transform:translate(-50%,0) scale(1.04);}24%{transform:translate(-50%,-8px) scale(0.98);}72%{opacity:1;transform:translate(-50%,0) scale(1);}100%{opacity:0;transform:translate(-50%,-28px) scale(0.96);}}
+
+/* 飘字 */
+.dmg-float{position:absolute;z-index:30;pointer-events:none;font-weight:bold;font-size:1.1rem;color:#f0c040;text-shadow:0 0 8px rgba(240,180,40,0.6);animation:dmgRise 1.1s ease-out forwards;}
+.dmg-float.boss-hit{font-family:Impact,'Arial Black',var(--font-game),sans-serif;font-size:clamp(2.8rem,8vw,6.4rem);line-height:1;color:#ff2f2f;-webkit-text-stroke:2px #ffe0a0;text-shadow:0 4px 0 #5a0707,0 0 12px rgba(255,40,40,0.9),0 0 34px rgba(255,180,60,0.5);animation:bossDamagePop 1.15s cubic-bezier(0.18,0.9,0.22,1) forwards;letter-spacing:1px;}
+.dmg-float.boss-hit::before{content:'CRIT';position:absolute;left:50%;top:-0.9rem;transform:translateX(-50%);font-family:var(--font-game);font-size:0.52rem;letter-spacing:2px;color:#ffd36b;-webkit-text-stroke:0;text-shadow:0 0 10px rgba(255,211,107,0.8);}
+.dmg-float.crit{font-size:1.6rem;color:#ff6040;}
+.dmg-float.heal{font-size:0.8rem;color:#80f060;}
+.dmg-float.player-dmg{color:#f06040;}
+@keyframes dmgRise{0%{transform:translateY(0) scale(0.5);opacity:1;}30%{transform:translateY(-20px) scale(1.1);opacity:1;}100%{transform:translateY(-70px) scale(0.8);opacity:0;}}
+@keyframes bossDamagePop{0%{transform:translate(-50%,-50%) scale(0.35) rotate(-6deg);opacity:0;}12%{transform:translate(-50%,-50%) scale(1.18) rotate(3deg);opacity:1;}28%{transform:translate(-50%,-50%) scale(0.96) rotate(-1deg);opacity:1;}72%{transform:translate(-50%,-80%) scale(1.02);opacity:1;}100%{transform:translate(-50%,-125%) scale(0.9);opacity:0;}}
+
+/* 技能按钮 */
+.skill-btn-btl{position:absolute;bottom:28px;left:24px;transform:none;z-index:25;padding:9px 20px;font-size:0.65rem;letter-spacing:1px;background:rgba(30,10,50,0.85);border:1px solid rgba(180,100,240,0.5);border-radius:8px;color:#c0a0e0;cursor:pointer;transition:all 0.3s;box-shadow:0 0 12px rgba(160,80,220,0.2);}
+.skill-btn-btl:hover{border-color:#c080f0;box-shadow:0 0 20px rgba(180,100,240,0.4);}
+.skill-btn-btl.on-cd{opacity:0.4;pointer-events:none;border-color:#555;color:#666;box-shadow:none;}
+.btn-flee-btl{position:absolute;bottom:30px;right:30px;z-index:25;padding:6px 14px;font-size:0.55rem;color:rgba(180,160,150,0.5);background:transparent;border:1px solid rgba(180,160,150,0.15);border-radius:14px;cursor:pointer;transition:all 0.2s;}
+.btn-flee-btl:hover{color:#ccc;border-color:rgba(255,255,255,0.3);}
+
+/* 结果 */
+.result-overlay{position:absolute;inset:0;z-index:30;background:rgba(0,0,0,0.85);display:flex;align-items:center;justify-content:center;opacity:0;pointer-events:none;transition:opacity 0.5s;}
+.result-overlay.show{opacity:1;pointer-events:all;}
+.result-card{position:relative;text-align:center;padding:34px 44px 30px;border-radius:12px;border:2px solid;overflow:hidden;min-width:min(520px,90vw);box-shadow:0 28px 80px rgba(0,0,0,0.72);}
+.result-card::before,.result-card::after{content:'';position:absolute;inset:0;pointer-events:none;}
+.result-card.win{background:
+  radial-gradient(circle at 50% 35%,rgba(255,230,120,0.38),transparent 24%),
+  radial-gradient(circle at 50% 50%,rgba(255,70,28,0.22),transparent 42%),
+  linear-gradient(180deg,#2d1804,#0b0803);border-color:#ffd36b;box-shadow:0 0 34px rgba(255,211,107,0.45),0 0 90px rgba(255,54,24,0.24),0 28px 80px rgba(0,0,0,0.72);}
+.result-card.win::before{background:
+  conic-gradient(from 0deg at 50% 48%,transparent 0 8deg,rgba(255,211,107,0.75) 8deg 12deg,transparent 12deg 25deg,rgba(255,80,30,0.58) 25deg 30deg,transparent 30deg 44deg);
+  animation:resultBurstSpin 3s linear infinite;opacity:0.9;}
+.result-card.win::after{inset:14px;border:1px solid rgba(255,211,107,0.32);border-radius:9px;box-shadow:inset 0 0 32px rgba(255,211,107,0.12);}
+.result-card.lose{filter:grayscale(0.82);background:
+  radial-gradient(circle at 50% 35%,rgba(210,210,210,0.16),transparent 28%),
+  linear-gradient(180deg,#252830,#07080b);border-color:#8b8f9a;box-shadow:0 0 26px rgba(160,170,190,0.2),0 28px 80px rgba(0,0,0,0.78);}
+.result-card.lose::before{background:
+  linear-gradient(135deg,transparent 0 46%,rgba(210,215,225,0.22) 46% 47%,transparent 47% 100%),
+  linear-gradient(28deg,transparent 0 42%,rgba(210,215,225,0.16) 42% 43%,transparent 43% 100%),
+  repeating-linear-gradient(0deg,rgba(255,255,255,0.025) 0 1px,transparent 1px 6px);
+  opacity:0.85;}
+.result-card.lose::after{inset:14px;border:1px solid rgba(200,205,215,0.18);border-radius:9px;box-shadow:inset 0 0 42px rgba(0,0,0,0.34);}
+.result-badge{position:relative;z-index:1;margin:0 auto 12px;width:180px;height:132px;display:flex;align-items:center;justify-content:center;}
+.result-badge.win{background:radial-gradient(circle,rgba(255,211,107,0.24),transparent 64%);}
+.result-badge.win::before{content:'';position:absolute;width:154px;height:154px;background:conic-gradient(from 18deg,transparent 0 8deg,#ffd36b 8deg 14deg,transparent 14deg 28deg,#ff4a2f 28deg 35deg,transparent 35deg 50deg);clip-path:polygon(50% 0,59% 34%,96% 15%,70% 47%,100% 56%,64% 62%,82% 100%,50% 72%,18% 100%,36% 62%,0 56%,30% 47%,4% 15%,41% 34%);filter:drop-shadow(0 0 18px rgba(255,70,30,0.65));animation:resultBurstPulse 1.15s ease-in-out infinite alternate;}
+.result-badge.lose{filter:grayscale(1);opacity:0.88;}
+.result-badge.lose::before{content:'';position:absolute;width:150px;height:110px;background:linear-gradient(180deg,#777d88,#2e323a);clip-path:polygon(8% 18%,38% 18%,50% 5%,62% 18%,92% 18%,74% 45%,86% 85%,54% 70%,50% 95%,46% 70%,14% 85%,26% 45%);box-shadow:0 0 22px rgba(0,0,0,0.55),inset 0 0 22px rgba(255,255,255,0.08);}
+.r-icon{position:relative;z-index:2;font-size:4.2rem;display:block;text-shadow:0 4px 0 rgba(0,0,0,0.35),0 0 24px rgba(255,211,107,0.55);}
+.result-card.lose .r-icon{text-shadow:0 4px 0 rgba(0,0,0,0.55);opacity:0.78;}
+.r-title{position:relative;z-index:1;font-family:Impact,'Arial Black',var(--font-title),sans-serif;font-size:clamp(1.7rem,4vw,3.2rem);letter-spacing:3px;margin-bottom:8px;text-transform:uppercase;}
+.r-title.w{color:#4ec840;}.r-title.l{color:#f04040;}
+.result-card.win .r-title.w{color:#ffdf7d;-webkit-text-stroke:1px #8f2300;text-shadow:0 4px 0 #4d1300,0 0 22px rgba(255,211,107,0.8);}
+.result-card.lose .r-title.l{color:#b9bec8;-webkit-text-stroke:1px #30343c;text-shadow:0 4px 0 #08090b,0 0 16px rgba(180,190,210,0.25);}
+.r-reward{position:relative;z-index:1;font-size:0.76rem;color:#f0c040;margin:8px 0;}
+.result-card.lose .r-reward{color:#aeb4bf;}
+.r-btns{position:relative;z-index:1;display:flex;gap:10px;justify-content:center;margin-top:14px;}
+.r-btn{padding:8px 22px;font-size:0.6rem;border-radius:16px;cursor:pointer;transition:all 0.2s;}
+.r-btn.primary{background:var(--accent-gold);border:none;color:#000;}
+.r-btn.primary:hover{box-shadow:0 0 16px rgba(240,180,60,0.4);}
+.r-btn.ghost{background:transparent;border:1px solid rgba(255,255,255,0.2);color:rgba(255,255,255,0.5);}
+.r-btn.ghost:hover{border-color:rgba(255,255,255,0.5);color:#fff;}
+@keyframes resultBurstSpin{to{transform:rotate(360deg);}}
+@keyframes resultBurstPulse{from{transform:scale(0.94) rotate(-4deg);}to{transform:scale(1.08) rotate(4deg);}}
+
+@media(max-width:768px){.header-sys{grid-template-columns:1fr;padding:8px 16px;height:auto;gap:8px}.tower-floor-badge{justify-self:start}.user-stats{justify-content:flex-start}.stage-area{height:38vh}.stage-title{display:none}.boss-card{grid-template-columns:1fr;text-align:center;gap:14px;max-height:38vh;overflow-y:auto}.boss-stats{border:none;border-top:1px solid var(--glass-border);border-bottom:1px solid var(--glass-border);padding:12px 0;}.boss-intel{grid-template-columns:1fr}.nav-btn{width:40px;height:40px;}.info-panel{padding:8px 14px}.battle-hud{top:48px;width:94%;gap:8px}.battle-stage-view{inset:118px 0 116px}.battle-boss-img{max-height:42vh;max-width:92vw}.battle-arena-ring{width:92vw;height:130px}.battle-status-line{display:none}.question-card{padding:16px 14px;max-height:48vh}.options-grid{grid-template-columns:1fr}.skill-btn-btl{left:12px;bottom:16px}.btn-flee-btl{right:12px;bottom:16px}}
+</style>
+</head>
+<body>
+<div class="scene-wrapper" id="mainScene">
+  <!-- 头部 -->
+  <header class="header-sys">
+    <div class="tower-info">
+      <div class="tower-mark">🐉</div>
+      <div>
+        <h1>Boss Tower</h1>
+        <div class="tower-sub">CODE RAID · KNOWLEDGE BATTLE</div>
+      </div>
+    </div>
+    <div class="tower-floor-badge">
+      <span>当前层级</span>
+      <strong id="floorLabel">TIER 1</strong>
+    </div>
+    <div class="user-stats">
+      <span>👤 Lv.<span id="hudLv">1</span></span>
+      <span>🪙 <span id="hudCoins">0</span></span>
+      <span>💎 <span id="hudGems">0</span></span>
+    </div>
+  </header>
+
+  <!-- 舞台 -->
+  <main class="stage-area">
+    <div class="stage-title">
+      <div class="eyebrow">SELECT TARGET</div>
+      <div class="nameplate">使用左右箭头切换守护者</div>
+    </div>
+    <button class="nav-btn nav-prev" onclick="scrollBoss(-1)">❮</button>
+    <div class="boss-image-container">
+      <div class="boss-platform"></div>
+      <img src="../assets/boss/变量精灵/5.png" alt="Boss" class="boss-img" id="bossImg">
+    </div>
+    <button class="nav-btn nav-next" onclick="scrollBoss(1)">❯</button>
+  </main>
+
+  <!-- 情报区 -->
+  <footer class="info-panel">
+    <div class="boss-card">
+      <div class="boss-identity">
+        <div class="lv" id="bossLevel">TIER 1 · Lv.1</div>
+        <h2 id="bossName">变量精灵</h2>
+        <div class="skill-tag">💀 <span id="bossSkill">类型混淆</span></div>
+        <div class="boss-lore" id="bossLore">潜伏在新手代码里的基础语法守卫，最擅长制造低级但致命的错误。</div>
+      </div>
+      <div class="boss-stats">
+        <div class="stat-item"><div class="stat-label">❤️ HP</div><div class="stat-value hp" id="bossHP">2400</div></div>
+        <div class="stat-item"><div class="stat-label">⚔️ ATK</div><div class="stat-value atk" id="bossATK">80</div></div>
+      </div>
+      <div class="boss-intel">
+        <div class="intel-chip danger">
+          <span class="label">危险机制</span>
+          <span class="value" id="bossDanger">类型混淆会放大错误答案惩罚</span>
+        </div>
+        <div class="intel-chip good">
+          <span class="label">推荐策略</span>
+          <span class="value" id="bossWeakness">基础语法题命中可快速破防</span>
+        </div>
+        <div class="intel-chip">
+          <span class="label">掉落奖励</span>
+          <span class="value" id="bossDrop">EXP / 金币 / 宝石</span>
+        </div>
+        <div class="intel-chip">
+          <span class="label">战斗类型</span>
+          <span class="value" id="bossMode">答题回合制</span>
+        </div>
+      </div>
+      <div class="challenge-action">
+        <button class="btn-challenge" id="btnFight" onclick="startChallenge()">⚔️ 进入挑战</button>
+        <a href="index.html" style="font-size:0.5rem;color:var(--text-dim);text-decoration:none;">🚪 返回地图</a>
+      </div>
+    </div>
+    <div class="floor-indicator" id="floorDots"></div>
+    <div class="floor-help">绿色表示已击败，金色表示当前目标；锁定目标需要提升角色等级。</div>
+  </footer>
+</div>
+
+<!-- 战斗层 -->
+<div class="battle-overlay" id="battleOverlay">
+  <div class="battle-title">BOSS ENCOUNTER · 回答问题造成伤害，答错将承受反击</div>
+  <div class="battle-hud">
+    <div class="hud-block">
+      <div class="hud-label"><span>PLAYER</span><span id="pHPText">1000/1000</span></div>
+      <div class="hp-bar" style="position:relative;"><div class="hp-ghost" id="pHPGhost" style="width:100%;"></div><div class="hp-fill player-hp" id="pHPFill" style="width:100%;"></div></div>
+    </div>
+    <div class="hud-block">
+      <div class="hud-label"><span id="bName">BOSS</span><span id="bHPText">2400/2400</span></div>
+      <div class="hp-bar" style="position:relative;"><div class="hp-ghost" id="bHPGhost" style="width:100%;"></div><div class="hp-fill boss-hp" id="bHPFill" style="width:100%;"></div></div>
+    </div>
+  </div>
+  <div class="rage-track"><div class="rage-fill" id="rageFill" style="width:0%;"></div></div>
+
+  <div class="boss-skill-warning" id="bossSkillWarning">
+    <div class="warn-kicker">BOSS RAGE FULL</div>
+    <div class="warn-title" id="bossWarnTitle">怒气爆发</div>
+    <div class="warn-desc" id="bossWarnDesc">Boss 即将释放技能</div>
+  </div>
+
+  <div class="battle-stage-view">
+    <div class="battle-arena-ring"></div>
+    <div class="battle-boss-wrap">
+      <img src="../assets/boss/变量精灵/5.png" alt="Battle Boss" class="battle-boss-img" id="battleBossImg">
+      <div class="battle-boss-name" id="battleBossName">变量精灵</div>
+    </div>
+    <div class="battle-status-line" id="battleStatusLine">Boss 正在观察你的行动...</div>
+  </div>
+
+  <div class="skill-alert" id="skillAlert"><span class="sa-icon">💀</span><span class="sa-title" id="saTitle"></span><span class="sa-desc" id="saDesc"></span></div>
+  <button class="skill-btn-btl" id="skillBtnBtl" onclick="useSkill()"></button>
+
+  <div class="question-card" id="questionCard">
+    <div class="question-kicker">KNOWLEDGE CHECK</div>
+    <div class="question-text" id="qText">准备好迎接挑战了吗？</div>
+    <div class="options-grid" id="qOpts"></div>
+    <div class="q-feedback" id="qFb"></div>
+  </div>
+
+  <button class="btn-flee-btl" onclick="fleeBattle()">🏃 逃离战斗</button>
+
+  <div class="result-overlay" id="resultOverlay">
+    <div class="result-card" id="resultCard">
+      <div class="result-badge" id="resultBadge"><span class="r-icon" id="rIcon"></span></div>
+      <div class="r-title" id="rTitle"></div>
+      <div class="r-reward" id="rReward"></div>
+      <div class="r-btns"><button class="r-btn primary" id="rBtn1" onclick="closeResult()"></button><button class="r-btn ghost" onclick="fleeBattle()">返回高塔</button></div>
+    </div>
+  </div>
+</div>
+
+<div class="scene-toast" id="game-toast"></div>
+<script src="../js/game-core.js"></script>
+<script>
+// ==================== Boss数据(保留全部32个) ====================
+const BOSS_IMG_DIR={
+  0:'变量精灵',
+  1:'data_type_slime',
+  4:'loop_serpent',
+  6:'array_gargoyle',
+  9:'function_golem'
+};
+const bosses=[{id:0,tier:1,name:'变量精灵',icon:'🧚',hp:2400,atk:80,def:10,skill:'类型混淆',sdesc:'偷偷修改变量类型'},{id:1,tier:1,name:'数据类型史莱姆',icon:'🟢',hp:2800,atk:90,def:15,skill:'溢出攻击',sdesc:'超出范围让程序崩溃'},{id:2,tier:1,name:'运算符小鬼',icon:'👺',hp:2600,atk:100,def:12,skill:'优先级陷阱',sdesc:'混乱运算符优先级'},{id:3,tier:2,name:'条件分支妖',icon:'🌿',hp:3800,atk:130,def:20,skill:'if-else迷宫',sdesc:'无限条件判断循环'},{id:4,tier:2,name:'循环之蛇',icon:'🐍',hp:4200,atk:140,def:18,skill:'死循环缠绕',sdesc:'while(true)永无止境'},{id:5,tier:2,name:'开关选择兽',icon:'🐗',hp:4000,atk:125,def:22,skill:'case穿透',sdesc:'漏掉break贯穿执行'},{id:6,tier:3,name:'数组石像鬼',icon:'🗿',hp:5600,atk:180,def:30,skill:'索引越界',sdesc:'ArrayIndexOutOfBounds'},{id:7,tier:3,name:'字符串幽灵',icon:'👻',hp:5200,atk:170,def:25,skill:'编码诅咒',sdesc:'乱码让字符串不可读'},{id:8,tier:3,name:'进制转换怪',icon:'👾',hp:5400,atk:175,def:28,skill:'进制迷雾',sdesc:'二八十六进制混乱'},{id:9,tier:4,name:'函数石魔',icon:'🗿',hp:6800,atk:220,def:38,skill:'栈溢出',sdesc:'递归让调用栈崩溃'},{id:10,tier:4,name:'参数传递妖',icon:'🌀',hp:6400,atk:210,def:35,skill:'引用陷阱',sdesc:'混淆值传递与引用传递'},{id:11,tier:4,name:'递归九头蛇',icon:'🐲',hp:7200,atk:230,def:40,skill:'无限递归',sdesc:'每击败一头长两个新头'},{id:12,tier:5,name:'封装之壳',icon:'🐚',hp:8400,atk:270,def:50,skill:'访问限制',sdesc:'private封锁访问'},{id:13,tier:5,name:'继承树精',icon:'🌳',hp:8800,atk:280,def:48,skill:'钻石问题',sdesc:'多重继承的歧义'},{id:14,tier:5,name:'多态变形怪',icon:'🦎',hp:8200,atk:260,def:45,skill:'类型转换',sdesc:'不停变换形态'},{id:15,tier:6,name:'链表蛇妖',icon:'🐍',hp:10200,atk:330,def:60,skill:'指针断裂',sdesc:'斩断next指针'},{id:16,tier:6,name:'栈塔守护者',icon:'🗼',hp:9600,atk:310,def:65,skill:'下溢冲击',sdesc:'对空栈pop引发异常'},{id:17,tier:6,name:'队列水妖',icon:'🌊',hp:9800,atk:320,def:58,skill:'队满阻塞',sdesc:'队列满溢无处安放'},{id:18,tier:6,name:'二叉树精',icon:'🌲',hp:10800,atk:340,def:55,skill:'不平衡诅咒',sdesc:'BST退化成直线'},{id:19,tier:7,name:'排序凤凰',icon:'🦅',hp:12400,atk:390,def:70,skill:'O(n²)之焰',sdesc:'最坏时间复杂度灼烧'},{id:20,tier:7,name:'搜索猎犬',icon:'🐺',hp:11800,atk:380,def:75,skill:'边界迷雾',sdesc:'二分搜索边界陷阱'},{id:21,tier:7,name:'哈希迷雾兽',icon:'🌫️',hp:12200,atk:400,def:68,skill:'碰撞风暴',sdesc:'哈希碰撞退化O(n)'},{id:22,tier:8,name:'异常捕获蛛',icon:'🕷️',hp:14600,atk:460,def:85,skill:'异常吞噬',sdesc:'catch吞掉所有异常'},{id:23,tier:8,name:'线程分身魔',icon:'👥',hp:15200,atk:480,def:80,skill:'竞态条件',sdesc:'数据竞争不可预测'},{id:24,tier:8,name:'IO流海怪',icon:'🐙',hp:14000,atk:450,def:90,skill:'资源泄漏',sdesc:'忘记close耗尽资源'},{id:25,tier:8,name:'泛型熔炉兽',icon:'🔥',hp:14400,atk:470,def:82,skill:'类型擦除',sdesc:'运行时丧失类型安全'},{id:26,tier:9,name:'集合框架龙',icon:'🐉',hp:18000,atk:550,def:100,skill:'版本冲突',sdesc:'依赖冲突无法构建'},{id:27,tier:9,name:'数据库九头蛇',icon:'🐍',hp:19200,atk:580,def:105,skill:'SQL注入',sdesc:'恶意SQL渗透防线'},{id:28,tier:9,name:'网络协议鹰',icon:'🦅',hp:17600,atk:540,def:95,skill:'超时风暴',sdesc:'网络超时石沉大海'},{id:29,tier:10,name:'并发魔王',icon:'👹',hp:24000,atk:680,def:120,skill:'死锁诅咒',sdesc:'线程陷入死锁深渊'},{id:30,tier:10,name:'反射镜魔',icon:'🪞',hp:22000,atk:640,def:115,skill:'封装破坏',sdesc:'反射暴力破解私有'},{id:31,tier:10,name:'设计模式古龙',icon:'🐲',hp:28000,atk:720,def:130,skill:'模式混乱',sdesc:'23种模式错误混搭'}];
+
+// ==================== 题库 ====================
+const QUESTIONS={java:[{q:'Java中int类型占用几个字节？',o:['2','4','8','1'],a:1},{q:'以下哪个不是Java基本数据类型？',o:['int','String','boolean','char'],a:1},{q:'System.out.println()的作用？',o:['读取输入','输出到控制台','创建文件','结束程序'],a:1},{q:'哪个关键字用于创建对象？',o:['new','create','instance','make'],a:0},{q:'数组索引从几开始？',o:['1','-1','0','任意值'],a:2},{q:'public static void main中void表示？',o:['空类型','无返回值','无效方法','公开方法'],a:1},{q:'以下合法变量名？',o:['2var','_count','class','float'],a:1},{q:'for(;;)产生什么？',o:['编译错误','无限循环','执行一次','空循环'],a:1},{q:'boolean值有几个？',o:['1','2','3','4'],a:1},{q:'Java中"=="比较基本类型比较什么？',o:['引用地址','内容值','哈希值','长度'],a:1}],oop:[{q:'OOP三大特性不包括？',o:['封装','继承','多态','编译'],a:3},{q:'子类重写父类方法称为？',o:['重载','重写','继承','封装'],a:1},{q:'访问修饰符范围最大？',o:['private','default','protected','public'],a:3},{q:'栈的特点？',o:['FIFO','LIFO','随机','双向'],a:1},{q:'HashMap get时间复杂度？',o:['O(1)','O(n)','O(log n)','O(n²)'],a:0},{q:'队列特点？',o:['LIFO','FIFO','随机','优先'],a:1},{q:'抽象类和接口区别？',o:['无区别','接口可多实现','抽象类可多继承','接口有构造方法'],a:1},{q:'super关键字作用？',o:['调用子类','调用父类','创建对象','销毁对象'],a:1},{q:'finally何时执行？',o:['从不','只在异常时','总是执行','只在正常时'],a:2},{q:'LinkedList比ArrayList更适合？',o:['随机访问','频繁插入删除','排序','查找'],a:1}],algo:[{q:'二分查找前提？',o:['数据有序','数据无序','使用链表','数据量大'],a:0},{q:'快排平均复杂度？',o:['O(n)','O(n log n)','O(n²)','O(log n)'],a:1},{q:'DFS通常使用？',o:['队列','栈或递归','数组','哈希表'],a:1},{q:'稳定排序？',o:['快速','堆','归并','选择'],a:2},{q:'synchronized作用？',o:['加速','线程同步','回收','异常处理'],a:1},{q:'Volatile保证？',o:['原子性','可见性','有序性','持久性'],a:1},{q:'死锁条件不包括？',o:['互斥','占有等待','不可剥夺','优先级'],a:3},{q:'泛型作用？',o:['提高性能','类型安全','减少代码','美化'],a:1},{q:'递归必须有？',o:['循环','终止条件','数组','对象'],a:1},{q:'SQL注入主要入口？',o:['文件上传','用户输入拼接','网络嗅探','暴力破解'],a:1}],framework:[{q:'Spring核心特性？',o:['IoC和AOP','ORM','MVC','JDBC'],a:0},{q:'单例模式保证？',o:['多个实例','唯一实例','无实例','动态创建'],a:1},{q:'RESTful删除用什么方法？',o:['GET','POST','DELETE','PUT'],a:2},{q:'rebase vs merge？',o:['无区别','rebase线性','merge更快','rebase更安全'],a:1},{q:'观察者模式的核心？',o:['一对一','一对多通知','多对一','多对多'],a:1},{q:'微服务优势不包括？',o:['独立部署','技术多样','简单调试','弹性伸缩'],a:2},{q:'ACID中I代表？',o:['原子性','一致性','隔离性','持久性'],a:2},{q:'工厂模式作用？',o:['创建对象','销毁对象','修改对象','复制对象'],a:0},{q:'HTTPS多了什么？',o:['速度','SSL/TLS加密','端口','协议版本'],a:1},{q:'JWT组成？',o:['Header.Payload.Signature','User.Pass.Token','Key.Value.Hash','A.B.C'],a:0}]};
+function pickQ(b){if(b.tier<=2)return QUESTIONS.java[Math.floor(Math.random()*10)];if(b.tier<=5)return QUESTIONS.oop[Math.floor(Math.random()*10)];if(b.tier<=8)return QUESTIONS.algo[Math.floor(Math.random()*10)];return QUESTIONS.framework[Math.floor(Math.random()*10)];}
+
+function bossIntel(b){
+  const lanes=[
+    {lore:'潜伏在新手代码里的基础语法守卫，最擅长制造低级但致命的错误。',danger:'基础概念错误会触发连续反击。',weak:'变量、类型、运算符题命中率越高越稳。',mode:'基础语法问答'},
+    {lore:'游荡在分支与循环迷宫中的守门者，会把简单逻辑拖入混乱。',danger:'错误答案会积累怒气，触发高额技能。',weak:'优先确认条件边界与循环终止条件。',mode:'流程控制试炼'},
+    {lore:'由数组、字符串和进制谜题凝成的中阶守卫，攻击更重视细节。',danger:'索引、编码、转换类问题容易被惩罚。',weak:'留意下标、长度和数据表示方式。',mode:'数据基础试炼'},
+    {lore:'盘踞在函数调用栈深处的石魔，擅长用递归和参数制造压力。',danger:'递归题答错时更容易进入残血节奏。',weak:'先判断返回值、参数传递和终止条件。',mode:'函数递归战'},
+    {lore:'面向对象领域的守护者，考验你对封装、继承和多态的掌握。',danger:'类型转换和访问权限会扰乱判断。',weak:'抓住类、对象、重写、接口的核心差异。',mode:'OOP试炼'},
+    {lore:'数据结构高塔的守卫群，血量明显提升，适合带技能进入。',danger:'栈、队列、链表、树的边界错误会很痛。',weak:'用结构特性排除干扰项。',mode:'结构战斗'},
+    {lore:'算法层的高速猎手，会用复杂度和边界条件压迫玩家。',danger:'怒气技能会在连续失误后迅速终结战斗。',weak:'先看前提，再判断复杂度与稳定性。',mode:'算法试炼'},
+    {lore:'高级语言机制与并发领域的守卫，考验异常、线程、IO与泛型。',danger:'并发和资源管理题会造成高伤害。',weak:'保持血量，必要时先开防御技能。',mode:'高级机制战'},
+    {lore:'工程化领域的龙族守卫，融合数据库、网络和依赖管理。',danger:'安全与网络题错答会快速叠怒气。',weak:'优先识别注入、超时、依赖冲突等关键词。',mode:'工程综合战'},
+    {lore:'塔顶魔王级守护者，综合考察并发、反射与设计模式。',danger:'Boss攻击极高，低等级硬闯风险很大。',weak:'建议装备技能后再挑战，答题以稳定为先。',mode:'终局Boss战'}
+  ];
+  const info=lanes[Math.max(0,Math.min(lanes.length-1,b.tier-1))];
+  return {
+    ...info,
+    drop:`${b.tier*100} EXP / ${b.tier*40} 金币 / ${b.tier>=5?2:1} 宝石`
+  };
+}
+
+// ==================== 状态 ====================
+const tierReq=[0,1,3,5,7,9,11,13,15,18,20];
+const defeated=JSON.parse(localStorage.getItem('boss_defeated')||'[]');
+bosses.forEach(b=>{if(defeated.includes(b.id))b.status='defeated';else if(GameState.player.level>=tierReq[b.tier])b.status='available';else b.status='locked';});
+let curIdx=bosses.findIndex(b=>b.status==='available');if(curIdx<0)curIdx=0;
+
+// 图片
+function hasBossImg(b){return!!BOSS_IMG_DIR[b.id];}
+function getBossDir(b){return BOSS_IMG_DIR[b.id]||null;}
+function bossImgSrc(b){return hasBossImg(b)?'../assets/boss/'+getBossDir(b)+'/5.png':'';}
+
+// 帧动画
+let bossFrames=[],bossFrameIdx=0,bossAnimTimer=null,bossAnimMode='idle';
+function preloadFrames(b){bossFrames=[];if(!hasBossImg(b))return;const d=getBossDir(b);for(let i=1;i<=9;i++){const img=new Image();img.src='../assets/boss/'+d+'/'+i+'.png';bossFrames.push(img);}}
+function startBossAnim(imgEl){stopBossAnim();if(bossFrames.length<2)return;bossAnimMode='idle';bossFrameIdx=0;bossAnimTimer=setInterval(()=>{if(bossAnimMode==='idle'){bossFrameIdx=bossFrameIdx===0?1:0;}else{bossFrameIdx++;if(bossFrameIdx>=bossFrames.length){bossAnimMode='idle';bossFrameIdx=0;}}const f=bossFrames[bossFrameIdx];if(f&&f.complete&&imgEl)imgEl.src=f.src;},bossAnimMode==='idle'?800:120);}
+function triggerBossSkill(imgEl){if(bossFrames.length<3)return;bossAnimMode='skill';bossFrameIdx=0;stopBossAnim();bossAnimTimer=setInterval(()=>{bossFrameIdx++;if(bossFrameIdx>=bossFrames.length){bossAnimMode='idle';bossFrameIdx=0;stopBossAnim();bossAnimTimer=setInterval(()=>{bossFrameIdx=bossFrameIdx===0?1:0;const f=bossFrames[bossFrameIdx];if(f&&f.complete&&imgEl)imgEl.src=f.src;},800);return;}const f=bossFrames[bossFrameIdx];if(f&&f.complete&&imgEl){imgEl.src=f.src;if(bossFrameIdx>1){imgEl.classList.add('shake');setTimeout(()=>imgEl.classList.remove('shake'),80);}}},120);}
+function stopBossAnim(){if(bossAnimTimer){clearInterval(bossAnimTimer);bossAnimTimer=null;}bossAnimMode='idle';}
+
+// ==================== 渲染 ====================
+function updateBossUI(){
+  const b=bosses[curIdx];
+  const intel=bossIntel(b);
+  document.getElementById('bossName').textContent=b.name;
+  document.getElementById('bossLevel').textContent='TIER '+b.tier+' · 需玩家Lv.'+tierReq[b.tier];
+  document.getElementById('bossHP').textContent=b.hp.toLocaleString();
+  document.getElementById('bossATK').textContent=b.atk;
+  document.getElementById('bossSkill').textContent=b.skill;
+  document.getElementById('floorLabel').textContent='TIER '+b.tier;
+  document.getElementById('bossLore').textContent=intel.lore;
+  document.getElementById('bossDanger').textContent=b.skill+'：'+b.sdesc+'。'+intel.danger;
+  document.getElementById('bossWeakness').textContent=intel.weak;
+  document.getElementById('bossDrop').textContent=intel.drop;
+  document.getElementById('bossMode').textContent=intel.mode;
+  const img=document.getElementById('bossImg');
+  if(hasBossImg(b)){img.src=bossImgSrc(b);img.style.opacity='1';}
+  else{img.src='';img.style.opacity='0.3';}
+  const btn=document.getElementById('btnFight');
+  if(b.status==='locked'){btn.className='btn-challenge locked';btn.textContent='🔒 需Lv.'+tierReq[b.tier];}
+  else if(b.status==='defeated'){btn.className='btn-challenge';btn.textContent='🔄 再次挑战';}
+  else{btn.className='btn-challenge';btn.textContent='⚔️ 进入挑战';}
+  updateDots();
+}
+function updateDots(){
+  const c=document.getElementById('floorDots');c.innerHTML='';
+  [...new Set(bosses.map(b=>b.tier))].forEach(tier=>{
+    const tbs=bosses.filter(b=>b.tier===tier),active=bosses[curIdx].tier===tier;
+    const g=document.createElement('div');g.className='floor-group'+(active?' active':'');
+    tbs.forEach(b=>{const d=document.createElement('span');d.className='floor-dot'+(b.id===curIdx?' current':'')+(b.status==='defeated'?' defeated':'');d.onclick=()=>scrollTo(b.id);g.appendChild(d);});
+    c.appendChild(g);
+  });
+}
+function scrollTo(i){curIdx=Math.max(0,Math.min(bosses.length-1,i));preloadFrames(bosses[curIdx]);updateBossUI();setTimeout(()=>{const img=document.getElementById('bossImg');if(hasBossImg(bosses[curIdx])&&bossFrames.length>0)startBossAnim(img);},200);}
+function scrollBoss(d){scrollTo(curIdx+d);}
+document.addEventListener('keydown',e=>{if(document.getElementById('battleOverlay').style.display==='flex')return;if(e.key==='ArrowLeft')scrollBoss(-1);if(e.key==='ArrowRight')scrollBoss(1);});
+
+// ==================== HUD ====================
+function updateHUD(){document.getElementById('hudLv').textContent=GameState.player.level;document.getElementById('hudCoins').textContent=GameState.player.coins;document.getElementById('hudGems').textContent=GameState.player.gems;}
+
+// ==================== 战斗 ====================
+let bt={active:false,boss:null,pHP:0,bHP:0,rage:0,q:null,picked:-1,done:false,skillCD:0,dmgBuff:0,defBuff:false,answerBonus:0};
+
+function setQuestionVisible(show){
+  const card=document.getElementById('questionCard');
+  if(card)card.classList.toggle('show',show);
+}
+
+function setBattleStatus(text){
+  const el=document.getElementById('battleStatusLine');
+  if(el)el.textContent=text;
+}
+
+function updateRage(delta){
+  bt.rage=Math.min(100,bt.rage+delta);
+  document.getElementById('rageFill').style.width=bt.rage+'%';
+  return bt.rage>=100;
+}
+
+function resetRage(){
+  bt.rage=0;
+  document.getElementById('rageFill').style.width='0%';
+}
+
+function showBossSkillWarning(title,desc){
+  const el=document.getElementById('bossSkillWarning');
+  document.getElementById('bossWarnTitle').textContent=title;
+  document.getElementById('bossWarnDesc').textContent=desc;
+  el.classList.remove('show');
+  void el.offsetWidth;
+  el.classList.add('show');
+  clearTimeout(el._t);
+  el._t=setTimeout(()=>el.classList.remove('show'),1700);
+}
+
+function startChallenge(){
+  const b=bosses[curIdx];if(b.status==='locked')return;
+  const pMax=GameState.finalHP();
+  bt={active:true,boss:b,pHP:pMax,bHP:b.hp,rage:0,q:null,picked:-1,done:false,skillCD:0,dmgBuff:0,defBuff:false,answerBonus:0};
+  document.getElementById('bName').textContent=b.name;
+  document.getElementById('battleBossName').textContent=b.name;
+  setQuestionVisible(false);
+  setBattleStatus(b.name+' 登场。等待第一道知识校验...');
+  document.getElementById('battleOverlay').style.display='flex';
+  requestAnimationFrame(()=>document.getElementById('battleOverlay').classList.add('active'));
+  document.getElementById('qFb').textContent='';document.getElementById('qFb').className='q-feedback';
+  document.getElementById('rageFill').style.width='0%';
+  updateBattleHP();updateSkillBtn();
+  const bImg=document.getElementById('battleBossImg');stopBossAnim();
+  if(hasBossImg(b)){bImg.src=bossImgSrc(b);bImg.style.opacity='1';startBossAnim(bImg);}
+  else{bImg.removeAttribute('src');bImg.style.opacity='0.22';}
+  setTimeout(()=>showSkillAlert('⚡','战斗开始！',b.name+' 向你发起挑战'),400);
+  setTimeout(openQ,1200);
+}
+
+function updateBattleHP(){
+  const pMax=GameState.finalHP(),bPct=Math.max(0,bt.bHP/bt.boss.hp*100),pPct=Math.max(0,bt.pHP/pMax*100);
+  document.getElementById('bHPFill').style.width=bPct+'%';document.getElementById('pHPFill').style.width=pPct+'%';
+  setTimeout(()=>{document.getElementById('bHPGhost').style.width=bPct+'%';document.getElementById('pHPGhost').style.width=pPct+'%';},300);
+  document.getElementById('bHPText').textContent=Math.max(0,bt.bHP)+'/'+bt.boss.hp;
+  document.getElementById('pHPText').textContent=Math.max(0,bt.pHP)+'/'+pMax;
+}
+
+function showSkillAlert(icon,title,desc){
+  const el=document.getElementById('skillAlert');el.querySelector('.sa-icon').textContent=icon;
+  document.getElementById('saTitle').textContent=title;document.getElementById('saDesc').textContent=desc;
+  el.classList.add('show');clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove('show'),2600);
+}
+
+function floatDmg(x,y,text,cls){
+  const el=document.createElement('div');el.className='dmg-float'+(cls?' '+cls:'');
+  el.textContent=text;el.style.left=x+'px';el.style.top=y+'px';
+  document.getElementById('battleOverlay').appendChild(el);setTimeout(()=>el.remove(),1200);
+}
+
+function floatBossDamage(text){
+  const boss=document.getElementById('battleBossImg');
+  const overlay=document.getElementById('battleOverlay');
+  const rect=boss.getBoundingClientRect();
+  const host=overlay.getBoundingClientRect();
+  const x=rect.left-host.left+rect.width*0.54;
+  const y=rect.top-host.top+rect.height*0.42;
+  floatDmg(x,y,text,'boss-hit');
+}
+
+// 技能
+function updateSkillBtn(){
+  const sk=GameState.getEquippedSkill(),btn=document.getElementById('skillBtnBtl');
+  btn.textContent=(bt.skillCD>0?(sk.icon+' CD:'+bt.skillCD+'s'):(sk.icon+' '+sk.name));
+  btn.className='skill-btn-btl'+(bt.skillCD>0?' on-cd':'');
+}
+function useSkill(){
+  if(!bt.active||bt.skillCD>0)return;
+  const sk=GameState.getEquippedSkill(),cd=Math.floor((sk.id==='defense'?30:30)*GameState.cdMultiplier());
+  if(sk.effect==='damage_reduce'){bt.defBuff=true;GameState.showToast('🛡️ 防御开启！10秒内伤害减半');setTimeout(()=>{bt.defBuff=false;},10000);}
+  else if(sk.effect==='attack_boost'){bt.dmgBuff=sk.value;GameState.showToast('🔥 火球术蓄力！下次伤害×'+sk.value);}
+  else if(sk.effect==='heal'){const maxHP=GameState.finalHP(),healAmt=Math.floor(maxHP*sk.value);bt.pHP=Math.min(maxHP,bt.pHP+healAmt);updateBattleHP();floatDmg(window.innerWidth/2-30,window.innerHeight/2-100,'+'+healAmt,'heal');GameState.showToast('💚 治愈！+'+healAmt+' HP');}
+  bt.skillCD=cd;updateSkillBtn();
+  const t=setInterval(()=>{if(!bt.active){clearInterval(t);return;}bt.skillCD--;updateSkillBtn();if(bt.skillCD<=0){clearInterval(t);updateSkillBtn();}},1000);
+}
+
+// 问题
+function openQ(){
+  if(!bt.active)return;
+  bt.q=pickQ(bt.boss);bt.picked=-1;bt.done=false;
+  setBattleStatus('知识校验已展开。选择答案发动攻击。');
+  document.getElementById('qText').textContent=bt.q.q;
+  const opts=document.getElementById('qOpts');opts.innerHTML='';
+  bt.q.o.forEach((o,i)=>{const b=document.createElement('button');b.className='option-btn';b.textContent=String.fromCharCode(65+i)+'. '+o;b.onclick=()=>{if(!bt.done)submitAnswer(i);};opts.appendChild(b);});
+  document.getElementById('qFb').textContent='';document.getElementById('qFb').className='q-feedback';
+  setQuestionVisible(true);
+}
+
+function submitAnswer(picked){
+  if(!bt.active||bt.done)return;bt.done=true;bt.picked=picked;
+  setBattleStatus('答案已提交，正在结算本回合...');
+  const q=bt.q,answer=q.a,correct=picked===answer;
+  document.querySelectorAll('.option-btn').forEach((b,j)=>b.className='option-btn'+(j===answer?' right':(j===picked&&!correct?' wrong':''))+' disabled');
+  const fb=document.getElementById('qFb');
+  if(correct){
+    bt.answerBonus+=50;
+    let dmg=180+Math.floor(Math.random()*120)+GameState.player.level*12+bt.answerBonus;
+    if(bt.dmgBuff>0){dmg=Math.floor(dmg*bt.dmgBuff);bt.dmgBuff=0;}
+    bt.bHP-=dmg;
+    const rageFull=updateRage(30);
+    fb.textContent='✅ 正确！-'+dmg+' HP（连击增幅 +'+bt.answerBonus+'）';fb.className='q-feedback ok';
+    const img=document.getElementById('battleBossImg');img.classList.add('hit');setTimeout(()=>img.classList.remove('hit'),350);
+    floatBossDamage('-'+dmg);
+    updateBattleHP();
+    setTimeout(()=>{setQuestionVisible(false);if(bt.bHP<=0){battleEnd(true);return;}if(rageFull){setBattleStatus('Boss 怒气已满，技能立即发动！');setTimeout(()=>bossTurn(true),350);return;}setBattleStatus('命中！Boss 后退了半步，准备下一轮校验。');setTimeout(openQ,900);},900);
+  }else{
+    bt.answerBonus=0;
+    const rageFull=updateRage(15);
+    fb.textContent='❌ 正确答案 '+String.fromCharCode(65+answer);fb.className='q-feedback fail';
+    updateBattleHP();
+    setTimeout(()=>{setQuestionVisible(false);if(bt.bHP<=0){battleEnd(true);return;}setBattleStatus(rageFull?'Boss 怒气已满，技能立即发动！':'回答失误，Boss 准备反击。');setTimeout(()=>bossTurn(rageFull),650);},1200);
+  }
+}
+
+function bossTurn(forceSkill=false){
+  if(!bt.active)return;
+  const useSkill=forceSkill||bt.rage>=100;let dmg=bt.boss.atk+Math.floor(Math.random()*60);const img=document.getElementById('battleBossImg');
+  if(useSkill)dmg=Math.floor(dmg*2.8);
+  if(bt.defBuff)dmg=Math.floor(dmg*0.5);
+  if(useSkill){showBossSkillWarning(bt.boss.skill,bt.boss.name+' 怒气爆发，造成 '+dmg+' 伤害');showSkillAlert('💀','Boss技能释放',bt.boss.skill+' — '+dmg+'伤害');if(hasBossImg(bt.boss))triggerBossSkill(img);resetRage();}else{showSkillAlert('👊',bt.boss.name+'反击','对你造成'+dmg+'伤害');}
+  setBattleStatus(useSkill?bt.boss.name+' 释放了怒气技能！':bt.boss.name+' 发动反击。');
+  bt.pHP-=dmg;updateBattleHP();
+  floatDmg(window.innerWidth/2-30,window.innerHeight/2-100,(useSkill?'💀 ':'')+'-'+dmg,'player-dmg'+(useSkill?' crit':''));
+  if(bt.pHP<=0){battleEnd(false);return;}
+  setTimeout(()=>{setBattleStatus('你稳住了阵脚，下一道题即将出现。');openQ();},1100);
+}
+
+function battleEnd(win){
+  bt.active=false;
+  setQuestionVisible(false);
+  if(win){
+    const b=bt.boss,exp=b.tier*100,coins=b.tier*40,gems=b.tier>=5?2:1;
+    GameState.addExp(exp);GameState.addCoins(coins);GameState.addGems(gems);
+    if(!defeated.includes(b.id)){defeated.push(b.id);localStorage.setItem('boss_defeated',JSON.stringify(defeated));b.status='defeated';}
+    document.getElementById('rIcon').textContent='🏆';document.getElementById('rTitle').textContent='击败 '+b.name;document.getElementById('rTitle').className='r-title w';
+    document.getElementById('rReward').innerHTML='🎁 +'+exp+' EXP +'+coins+' 金币 +'+gems+' 宝石';
+    document.getElementById('resultBadge').className='result-badge win';
+    document.getElementById('resultCard').className='result-card win';document.getElementById('rBtn1').textContent='🎉 太棒了';
+  }else{
+    GameState.addExp(10);document.getElementById('rIcon').textContent='💀';document.getElementById('rTitle').textContent='被 '+bt.boss.name+' 击败';document.getElementById('rTitle').className='r-title l';
+    document.getElementById('rReward').textContent='💪 获得 10 EXP';document.getElementById('resultBadge').className='result-badge lose';document.getElementById('resultCard').className='result-card lose';document.getElementById('rBtn1').textContent='💪 下次一定';
+  }
+  document.getElementById('resultOverlay').classList.add('show');
+}
+
+function fleeBattle(){
+  bt.active=false;stopBossAnim();
+  setQuestionVisible(false);
+  document.getElementById('battleOverlay').classList.remove('active');
+  setTimeout(()=>document.getElementById('battleOverlay').style.display='none',500);
+  document.getElementById('resultOverlay').classList.remove('show');
+  GameState.showToast('🏃 已逃离战斗');updateBossUI();
+}
+
+function closeResult(){
+  stopBossAnim();
+  setQuestionVisible(false);
+  document.getElementById('resultOverlay').classList.remove('show');
+  document.getElementById('battleOverlay').classList.remove('active');
+  setTimeout(()=>document.getElementById('battleOverlay').style.display='none',500);
+  updateBossUI();
+}
+
+// ==================== 启动 ====================
+preloadFrames(bosses[curIdx]);updateBossUI();updateHUD();
+setTimeout(()=>{const img=document.getElementById('bossImg');if(hasBossImg(bosses[curIdx])&&bossFrames.length>0)startBossAnim(img);},300);
+</script>
+</body>
+</html>

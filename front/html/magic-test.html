@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>幻想学院 · 魔法测试殿堂</title>
+<link rel="stylesheet" href="../css/game-style.css">
+<link rel="stylesheet" href="../css/game-scene.css">
+<style>
+html,body{width:100%;height:100%;overflow:hidden;background:#03010c;user-select:none;}
+.scene{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  background:radial-gradient(ellipse at 50% 44%,rgba(80,130,220,0.18) 0%,transparent 42%),radial-gradient(ellipse at 30% 18%,rgba(126,84,214,0.18),transparent 42%),radial-gradient(circle at 50% 90%,#060412 0%,#020108 100%);overflow:hidden;}
+.scene::before{content:'';position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(255,255,255,0.018) 0 1px,transparent 1px 5px),radial-gradient(circle at 50% 50%,transparent 0 45%,rgba(0,0,0,0.38) 100%);z-index:0;}
+
+/* 顶部HUD */
+.test-hud{position:fixed;top:0;left:0;right:0;z-index:60;display:grid;grid-template-columns:minmax(220px,1fr) auto minmax(220px,1fr);align-items:center;gap:14px;padding:10px 18px 16px;background:linear-gradient(180deg,rgba(4,6,18,0.96),rgba(8,12,30,0.68) 78%,transparent);border-bottom:1px solid rgba(100,170,255,0.22);}
+.test-brand{display:flex;align-items:center;gap:10px;}
+.test-mark{width:36px;height:36px;border:1px solid rgba(100,170,255,0.48);border-radius:8px;display:flex;align-items:center;justify-content:center;background:linear-gradient(180deg,rgba(100,170,255,0.18),rgba(0,0,0,0.28));box-shadow:0 0 18px rgba(100,170,255,0.18);}
+.test-title{font-family:var(--font-title);font-size:0.95rem;color:#b8dcff;letter-spacing:3px;text-shadow:0 0 14px rgba(100,170,255,0.35);}
+.test-sub{font-size:0.5rem;color:rgba(210,225,245,0.48);letter-spacing:2px;margin-top:1px;}
+.test-status{justify-self:center;display:flex;gap:8px;align-items:center;}
+.test-status span{font-size:0.58rem;color:rgba(225,235,245,0.72);border:1px solid rgba(255,255,255,0.1);border-radius:999px;padding:5px 10px;background:rgba(0,0,0,0.24);}
+
+/* 魔法球 */
+.crystal-ball{position:relative;z-index:10;width:230px;height:230px;border-radius:50%;cursor:pointer;
+  transition:all 0.6s;display:flex;align-items:center;justify-content:center;flex-direction:column;}
+.crystal-ball::before{content:'';position:absolute;inset:-8px;border-radius:50%;
+  background:radial-gradient(circle,rgba(100,160,240,0.1),transparent 70%);}
+.crystal-ball.blue{background:radial-gradient(circle at 35% 30%,#80c0ff,#3060c0,#102050);box-shadow:0 0 40px rgba(60,120,220,0.5),0 0 80px rgba(40,80,180,0.25),inset 0 -10px 20px rgba(0,0,0,0.3);}
+.crystal-ball.gold{background:radial-gradient(circle at 35% 30%,#ffe080,#e0a020,#804810);box-shadow:0 0 50px rgba(240,180,60,0.7),0 0 100px rgba(200,140,40,0.4),inset 0 -10px 20px rgba(0,0,0,0.3);}
+.crystal-ball:hover{transform:scale(1.05);}
+.crystal-ball:active{transform:scale(0.96);}
+.crystal-ball .ball-glow{position:absolute;inset:-20px;border-radius:50%;pointer-events:none;animation:ballPulse 3s ease-in-out infinite;}
+.crystal-ball.blue .ball-glow{background:radial-gradient(circle,rgba(100,180,255,0.2),transparent 65%);}
+.crystal-ball.gold .ball-glow{background:radial-gradient(circle,rgba(240,180,60,0.3),transparent 65%);}
+@keyframes ballPulse{0%,100%{transform:scale(1);opacity:0.6;}50%{transform:scale(1.15);opacity:1;}}
+.ball-icon{font-size:3.5rem;filter:drop-shadow(0 0 10px rgba(255,255,255,0.5));z-index:2;}
+.ball-text{font-size:0.5rem;color:rgba(255,255,255,0.6);z-index:2;margin-top:4px;letter-spacing:1px;}
+
+/* 状态标签 */
+.ball-state{position:relative;z-index:11;margin-top:14px;font-family:var(--font-title);font-size:0.65rem;letter-spacing:3px;text-align:center;}
+.ball-state.blue{color:rgba(120,180,240,0.7);}
+.ball-state.gold{color:rgba(240,180,60,0.8);text-shadow:0 0 12px rgba(240,180,40,0.4);}
+
+/* 许愿框 */
+.wish-box{position:relative;z-index:10;margin-top:18px;display:flex;gap:8px;align-items:center;}
+.wish-input{padding:12px 16px;width:min(360px,78vw);border-radius:8px;border:1px solid rgba(150,180,220,0.32);
+  background:rgba(8,8,24,0.88);color:#c0d0e0;font-size:0.65rem;font-family:var(--font-game);outline:none;transition:all 0.3s;box-shadow:0 14px 34px rgba(0,0,0,0.35);}
+.wish-input:focus{border-color:rgba(160,200,240,0.6);box-shadow:0 0 12px rgba(80,140,220,0.2);}
+.wish-input.gold{border-color:rgba(240,180,60,0.5);}
+.wish-input.gold:focus{border-color:rgba(240,200,80,0.8);box-shadow:0 0 14px rgba(220,160,40,0.3);}
+
+/* 搜索建议 */
+.suggestions{position:absolute;top:100%;left:0;right:0;z-index:20;margin-top:4px;
+  background:rgba(8,3,18,0.96);border:1px solid rgba(150,150,200,0.2);border-radius:8px;max-height:150px;overflow-y:auto;display:none;}
+.suggestions.show{display:block;}
+.suggest-item{padding:8px 14px;font-size:0.55rem;color:#c0b0d0;cursor:pointer;transition:all 0.2s;}
+.suggest-item:hover{background:rgba(100,140,200,0.15);color:#e0d0f0;}
+
+.test-categories{position:relative;z-index:10;margin-top:16px;display:flex;gap:8px;flex-wrap:wrap;justify-content:center;max-width:720px;padding:0 16px;}
+.cat-chip{padding:7px 11px;border:1px solid rgba(100,170,255,0.22);border-radius:999px;background:rgba(0,0,0,0.22);color:rgba(220,235,255,0.72);font-size:0.56rem;cursor:pointer;transition:all 0.2s;}
+.cat-chip:hover{border-color:rgba(100,170,255,0.55);color:#fff;transform:translateY(-1px);box-shadow:0 0 14px rgba(100,170,255,0.16);}
+
+/* 测试面板 */
+.test-panel{position:fixed;inset:0;z-index:100;background:radial-gradient(circle at 50% 38%,rgba(38,42,88,0.86),rgba(0,0,0,0.92) 68%);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;opacity:0;pointer-events:none;transition:opacity 0.4s;}
+.test-panel.open{opacity:1;pointer-events:all;}
+.test-card{width:92%;max-width:660px;background:linear-gradient(180deg,rgba(26,32,58,0.96),rgba(7,8,18,0.98));border:1px solid rgba(100,170,255,0.28);border-radius:10px;padding:26px 28px;
+  box-shadow:0 24px 70px rgba(0,0,0,0.72),0 0 28px rgba(100,120,200,0.14),inset 0 1px 0 rgba(255,255,255,0.08);text-align:center;max-height:85vh;overflow-y:auto;}
+.test-card h2{font-family:var(--font-title);color:#c8dcff;font-size:1rem;letter-spacing:2px;margin-bottom:4px;}
+.test-card .test-meta{font-size:0.5rem;color:rgba(200,180,200,0.5);margin-bottom:12px;}
+.test-card .test-progress{font-size:0.55rem;color:rgba(200,180,160,0.6);margin-bottom:10px;}
+.test-card .test-q{font-size:0.72rem;color:#e0d0c0;margin:12px 0;line-height:1.6;}
+.test-card .test-opts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0;}
+.test-card .test-opt{padding:12px;text-align:left;border:1px solid rgba(150,170,220,0.2);border-radius:8px;
+  background:rgba(14,18,36,0.7);color:#c7c0dc;cursor:pointer;font-size:0.62rem;transition:all 0.2s;}
+.test-card .test-opt:hover{border-color:rgba(180,160,220,0.5);background:rgba(30,20,50,0.8);}
+.test-card .test-opt.picked{border-color:#a080d0;background:rgba(120,100,200,0.2);color:#d0c0f0;}
+.test-card .test-opt.right{border-color:#4ec840;background:rgba(40,200,40,0.12);color:#80e080;}
+.test-card .test-opt.wrong{border-color:#c84040;background:rgba(200,40,40,0.12);color:#f08080;}
+
+.test-next{padding:8px 24px;margin-top:10px;font-family:var(--font-title);font-size:0.65rem;letter-spacing:2px;
+  background:linear-gradient(180deg,#6a40a0,#402080);border:none;border-radius:6px;color:#fff;cursor:pointer;}
+.test-next:hover{box-shadow:0 0 12px rgba(140,80,200,0.4);}
+
+/* 结果 */
+.test-result{text-align:center;padding:10px;}
+.test-result .r-icon{font-size:3rem;display:block;margin-bottom:8px;}
+.test-result .r-title{font-family:var(--font-title);font-size:0.9rem;margin-bottom:6px;}
+.test-result .r-score{font-size:0.65rem;color:var(--accent-gold);margin-bottom:8px;}
+.btn-back-test{padding:6px 20px;font-family:var(--font-game);font-size:0.55rem;border-radius:12px;cursor:pointer;
+  background:transparent;border:1px solid rgba(255,255,255,0.2);color:rgba(255,255,255,0.6);margin-top:6px;}
+
+/* 页面切换按钮 */
+.nav-btns{position:fixed;top:14px;right:16px;z-index:70;display:flex;gap:8px;}
+.nav-btn{padding:5px 14px;font-size:0.5rem;font-family:var(--font-game);border-radius:12px;cursor:pointer;transition:all 0.2s;
+  background:rgba(20,10,30,0.7);border:1px solid rgba(150,130,180,0.3);color:rgba(200,180,220,0.7);}
+.nav-btn:hover{border-color:rgba(200,180,240,0.6);color:#e0d0f0;}
+.nav-btn.active{background:rgba(100,80,160,0.3);border-color:#a080d0;color:#d0c0f0;}
+@media(max-width:768px){.test-hud{grid-template-columns:1fr;padding:8px 12px 14px}.test-status{justify-self:start;flex-wrap:wrap}.nav-btns{top:auto;right:12px;bottom:70px}.crystal-ball{width:190px;height:190px}.test-card .test-opts{grid-template-columns:1fr}}
+</style>
+</head>
+<body class="scene-fade-in">
+<div class="scene" id="scene">
+  <div class="test-hud">
+    <div class="test-brand">
+      <div class="test-mark">🔮</div>
+      <div>
+        <div class="test-title">知识测试殿堂</div>
+        <div class="test-sub">CRYSTAL EXAM · KNOWLEDGE CHECK</div>
+      </div>
+    </div>
+    <div class="test-status">
+      <span>Lv.<b data-stat="level">1</b></span>
+      <span>📚 通过后解锁知识节点</span>
+      <span id="examStateLabel">普通测试</span>
+    </div>
+  </div>
+
+  <!-- 导航 -->
+  <div class="nav-btns">
+    <a href="magic-academy.html" class="nav-btn">📖 技能学习</a>
+    <span class="nav-btn active">🔮 知识测试</span>
+  </div>
+
+  <!-- 魔法球 -->
+  <div class="crystal-ball blue" id="crystalBall" onclick="activateBall()">
+    <div class="ball-glow"></div>
+    <span class="ball-icon">🔮</span>
+    <span class="ball-text">点击许愿</span>
+  </div>
+  <div class="ball-state blue" id="ballState">知 识 测 试 殿 堂</div>
+
+  <!-- 许愿框 -->
+  <div class="wish-box" id="wishBox">
+    <input class="wish-input" id="wishInput" placeholder="输入你想测试的知识领域..." oninput="onWishInput()" onkeydown="if(event.key==='Enter')activateBall()">
+    <div class="suggestions" id="suggestions"></div>
+  </div>
+  <div class="test-categories">
+    <button class="cat-chip" onclick="startTest('变量')">变量</button>
+    <button class="cat-chip" onclick="startTest('运算符')">运算符</button>
+    <button class="cat-chip" onclick="startTest('控制流')">控制流</button>
+    <button class="cat-chip" onclick="startTest('数组')">数组</button>
+    <button class="cat-chip" onclick="startTest('面向对象')">面向对象</button>
+    <button class="cat-chip" onclick="startTest('数据结构')">数据结构</button>
+  </div>
+</div>
+
+<!-- 测试面板 -->
+<div class="test-panel" id="testPanel">
+  <div class="test-card" id="testCard"></div>
+</div>
+
+<div class="scene-toast" id="game-toast"></div>
+<script src="../js/game-core.js"></script>
+<script>
+// ==================== 题库 ====================
+const TEST_BANK = {
+  // 图书馆知识点对应的测试题
+  '变量':[
+    {q:'Java中int类型的取值范围是？',o:['-128~127','-32768~32767','约±21亿','0~65535'],a:2},
+    {q:'以下声明正确的是？',o:['int x=1.5','float f=3.14','String s=hello','boolean b="true"'],a:1},
+    {q:'final关键字修饰变量意味着？',o:['变量可继承','变量不可修改','变量可跨类访问','变量自动转换类型'],a:1},
+    {q:'以下哪个是基本数据类型？',o:['String','Integer','double','ArrayList'],a:2},
+    {q:'int a=5; int b=a++; b的值是？',o:['6','5','4','10'],a:1},
+  ],
+  '运算符':[
+    {q:'5%2的结果是？',o:['2','2.5','1','0'],a:2},
+    {q:'以下哪个是逻辑与运算符？',o:['&','&&','|','!'],a:1},
+    {q:'x+=3等价于？',o:['x=3','x=x+3','x+3','x==3'],a:1},
+    {q:'3>2&&2>3的结果是？',o:['true','false','编译错误','null'],a:1},
+    {q:'位运算符^的作用是？',o:['按位与','按位或','按位异或','按位取反'],a:2},
+  ],
+  '控制流':[
+    {q:'switch语句中break的作用是？',o:['跳出循环','终止程序','跳出switch块','继续下一个case'],a:2},
+    {q:'for(;;)会产生什么？',o:['编译错误','无限循环','执行一次','空循环体'],a:1},
+    {q:'do-while和while的区别？',o:['无区别','do-while至少执行一次','while更快','do-while不能嵌套'],a:1},
+    {q:'以下哪个不是循环语句？',o:['for','while','do-while','switch'],a:3},
+    {q:'continue语句的作用是？',o:['结束循环','跳过本次迭代','退出方法','抛出异常'],a:1},
+  ],
+  '数组':[
+    {q:'数组int[] arr=new int[5]; arr[0]的值是？',o:['null','0','undefined','编译错误'],a:1},
+    {q:'访问arr[5]（长度5的数组）会？',o:['返回0','返回null','抛出ArrayIndexOutOfBoundsException','返回最后一个元素'],a:2},
+    {q:'二维数组int[][] arr=new int[3][4]; arr.length是？',o:['3','4','12','7'],a:0},
+    {q:'Arrays.sort()使用的排序算法是？',o:['冒泡排序','快速排序','优化的快速排序(DualPivot)','归并排序'],a:2},
+    {q:'如何获取数组长度？',o:['arr.size()','arr.length()','arr.length','arr.getSize()'],a:2},
+  ],
+  '面向对象':[
+    {q:'以下哪个不是OOP特性？',o:['封装','继承','多态','编译'],a:3},
+    {q:'子类重写父类方法称为？',o:['重载','重写(Override)','继承','封装'],a:1},
+    {q:'抽象类和接口的区别？',o:['无区别','接口可多实现','抽象类可多继承','接口可有构造方法'],a:1},
+    {q:'super关键字的作用？',o:['调用子类方法','调用父类构造器/方法','创建对象','销毁对象'],a:1},
+    {q:'以下哪个访问修饰符可见范围最小？',o:['public','protected','default','private'],a:3},
+  ],
+  'Python':[
+    {q:'Python中列表索引从几开始？',o:['1','-1','0','任意'],a:2},
+    {q:'dict["key"]访问不存在的key会？',o:['返回None','返回0','抛出KeyError','返回空字符串'],a:2},
+    {q:'Python中哪些数据结构是可变的？',o:['tuple','string','list','int'],a:2},
+    {q:'len([1,2,3])的结果是？',o:['1','2','3','4'],a:2},
+    {q:'x=[1,2]; x.append(3); x的值？',o:['[1,2]','[3,1,2]','[1,2,3]','[1,2,[3]]'],a:2},
+  ],
+  '机器学习':[
+    {q:'监督学习需要什么？',o:['无需数据','需要标注数据','只需输入','只需输出'],a:1},
+    {q:'过拟合的表现是？',o:['训练集差测试集好','训练集好测试集差','两者都好','两者都差'],a:1},
+    {q:'以下哪种不是监督学习算法？',o:['线性回归','K-Means聚类','决策树','SVM'],a:1},
+    {q:'交叉验证的目的是？',o:['加速训练','评估模型泛化能力','增加数据量','减少特征数'],a:1},
+    {q:'混淆矩阵中的Precision是？',o:['TP/(TP+FP)','TP/(TP+FN)','(TP+TN)/ALL','FP/(FP+TN)'],a:0},
+  ],
+  '数据结构':[
+    {q:'栈的特点是？',o:['FIFO','LIFO','随机访问','按优先级'],a:1},
+    {q:'队列的特点？',o:['LIFO','FIFO','随机','优先'],a:1},
+    {q:'链表相比数组的优势？',o:['随机访问快','插入删除快','占用空间小','排序更快'],a:1},
+    {q:'二叉树的前序遍历顺序？',o:['左根右','根左右','左右根','右根左'],a:1},
+    {q:'哈希表解决冲突的常见方法？',o:['排序','链地址法','二分查找','递归'],a:1},
+  ],
+  // 通用/升级考核
+  '基础常识':[
+    {q:'计算机中1Byte等于多少bit？',o:['4','8','16','32'],a:1},
+    {q:'冯·诺依曼结构不包括？',o:['运算器','控制器','存储器','显示器'],a:3},
+    {q:'TCP/IP协议栈中传输层协议是？',o:['HTTP','TCP','IP','DNS'],a:1},
+    {q:'程序员常说的IDE是什么？',o:['操作系统','集成开发环境','编译器','调试器'],a:1},
+    {q:'Git中commit的作用？',o:['下载代码','保存代码快照','切换分支','合并代码'],a:1},
+    {q:'HTTP状态码404表示？',o:['成功','重定向','未找到','服务器错误'],a:2},
+    {q:'JSON的全称是？',o:['Java Standard Object Notation','JavaScript Object Notation','Java Serialized Object Network','Joint System Object Naming'],a:1},
+    {q:'CPU的核心功能不包括？',o:['取指令','执行运算','存储数据','网络通信'],a:3},
+    {q:'递归函数必须包含什么？',o:['循环','终止条件','异常处理','多线程'],a:1},
+    {q:'关系型数据库中主键的作用？',o:['加速查询','唯一标识记录','建立索引','加密数据'],a:1},
+  ],
+};
+
+// "高级常识"（升级考核用）
+TEST_BANK['高级常识']=[
+  {q:'时间复杂度O(n log n)通常与什么算法相关？',o:['冒泡排序','归并排序','线性查找','插入排序'],a:1},
+  {q:'RESTful API中PUT方法通常用于？',o:['获取资源','创建资源','更新资源','删除资源'],a:2},
+  {q:'设计模式中单例模式保证什么？',o:['多个实例','只有一个实例','没有实例','动态创建'],a:1},
+  {q:'数据库事务的ACID特性不包括？',o:['原子性','一致性','隔离性','并行性'],a:3},
+  {q:'操作系统中死锁的必要条件不包括？',o:['互斥','占有等待','不可剥夺','优先级反转'],a:3},
+  {q:'进程和线程的区别？',o:['无区别','线程共享内存进程独立','进程更快','线程无法并行'],a:1},
+  {q:'MVC架构中M代表？',o:['Main','Model','Module','Method'],a:1},
+  {q:'HTTPS使用的加密协议是？',o:['HTTP','SSL/TLS','TCP','FTP'],a:1},
+  {q:'编译型语言和解释型语言的区别？',o:['无区别','编译型先翻译再执行','解释型更快','编译型不能调试'],a:1},
+  {q:'大O记法中O(1)表示？',o:['线性时间','常数时间','对数时间','二次时间'],a:1},
+];
+
+// ==================== 模糊搜索 ====================
+function fuzzyMatch(input){
+  const q=input.toLowerCase().trim();if(!q)return[];
+  const results=[];
+  Object.entries(TEST_BANK).forEach(([cat,qs])=>{
+    if(cat.includes('常识'))return; // 常识只用于升级考核
+    const score=similarity(q,cat.toLowerCase());
+    if(score>0.2||cat.toLowerCase().includes(q)||q.split('').some(c=>cat.toLowerCase().includes(c))){
+      results.push({cat,score:score>0.2?score:0.3,count:qs.length});
+    }
+  });
+  results.sort((a,b)=>b.score-a.score);
+  return results.slice(0,5);
+}
+
+function similarity(a,b){
+  if(b.includes(a)||a.includes(b))return 0.8;
+  let matches=0;
+  for(const c of a){if(b.includes(c))matches++;}
+  return matches/Math.max(a.length,b.length);
+}
+
+// ==================== 魔法球状态 ====================
+function updateBallUI(){
+  const state=GameState.magicBallState();
+  const ball=document.getElementById('crystalBall');
+  const stateEl=document.getElementById('ballState');
+  const input=document.getElementById('wishInput');
+  document.querySelector('[data-stat="level"]').textContent=GameState.player.level;
+  if(state==='gold'){
+    ball.className='crystal-ball gold';
+    stateEl.className='ball-state gold';
+    stateEl.textContent='晋 升 考 核 — Lv.'+GameState.player.exam_level_target;
+    input.className='wish-input gold';
+    input.placeholder='魔法球已变为金色！点击开始晋升考核...';
+    input.disabled=true;
+    document.getElementById('examStateLabel').textContent='晋升考核待完成';
+  }else{
+    ball.className='crystal-ball blue';
+    stateEl.className='ball-state blue';
+    stateEl.textContent='知 识 测 试 殿 堂';
+    input.className='wish-input';
+    input.placeholder='输入你想测试的知识领域...';
+    input.disabled=false;
+    document.getElementById('examStateLabel').textContent='普通测试';
+  }
+}
+
+// ==================== 许愿框输入 ====================
+function onWishInput(){
+  const q=document.getElementById('wishInput').value;
+  const results=fuzzyMatch(q);
+  const sug=document.getElementById('suggestions');
+  if(results.length>0&&q.length>=1){
+    sug.innerHTML=results.map(r=>`<div class="suggest-item" onclick="startTest('${r.cat}')">📝 ${r.cat}（${r.count}题）</div>`).join('');
+    sug.classList.add('show');
+  }else{sug.classList.remove('show');}
+}
+
+// ==================== 激活魔法球 ====================
+function activateBall(){
+  const state=GameState.magicBallState();
+  if(state==='gold'){
+    startLevelExam();
+  }else{
+    const q=document.getElementById('wishInput').value.trim();
+    if(!q){GameState.showToast('🔮 请先在许愿框中输入你想测试的知识领域');return;}
+    const results=fuzzyMatch(q);
+    if(results.length>0){startTest(results[0].cat);}
+    else{GameState.showToast('🔮 魔法球没有找到匹配的知识领域，试试其他关键词');}
+  }
+}
+
+// ==================== 开始测试 ====================
+let testState=null;
+function startTest(cat){
+  const qs=TEST_BANK[cat];if(!qs)return;
+  const shuffled=[...qs].sort(()=>Math.random()-0.5).slice(0,5);
+  testState={cat,questions:shuffled,idx:0,answers:[],done:false,isLevelExam:false};
+  renderTestCard();
+  document.getElementById('testPanel').classList.add('open');
+}
+
+function startLevelExam(){
+  const lv=GameState.player.exam_level_target;
+  const pool=lv<=10?TEST_BANK['基础常识']:TEST_BANK['高级常识'];
+  const shuffled=[...pool].sort(()=>Math.random()-0.5).slice(0,6);
+  testState={cat:'晋升考核 Lv.'+lv,questions:shuffled,idx:0,answers:[],done:false,isLevelExam:true};
+  renderTestCard();
+  document.getElementById('testPanel').classList.add('open');
+}
+
+function renderTestCard(){
+  if(!testState||testState.done)return;
+  const s=testState,q=s.questions[s.idx];
+  document.getElementById('testCard').innerHTML=`
+    <h2>${s.cat}</h2>
+    <div class="test-meta">第 ${s.idx+1}/${s.questions.length} 题 · 需正确率≥90%</div>
+    <div class="test-progress">${'●'.repeat(s.idx+1)}${'○'.repeat(s.questions.length-s.idx-1)}</div>
+    <div class="test-q">${q.q}</div>
+    <div class="test-opts">${q.o.map((o,i)=>`<button class="test-opt" onclick="pickAnswer(${i})">${String.fromCharCode(65+i)}. ${o}</button>`).join('')}</div>
+    <button class="test-next" onclick="nextQuestion()" style="display:none;" id="nextBtn">下一题 →</button>`;
+}
+
+function pickAnswer(i){
+  if(!testState||testState.done)return;
+  testState.answers[testState.idx]=i;
+  const q=testState.questions[testState.idx];
+  document.querySelectorAll('.test-opt').forEach((b,j)=>{
+    b.className='test-opt'+(j===i?' picked':'')+(j===q.a?' right':(j===i&&j!==q.a?' wrong':''));
+    b.style.pointerEvents='none';
+  });
+  document.getElementById('nextBtn').style.display='block';
+}
+
+function nextQuestion(){
+  if(!testState||testState.done)return;
+  testState.idx++;
+  if(testState.idx>=testState.questions.length){
+    finishTest();
+  }else{
+    renderTestCard();
+  }
+}
+
+function finishTest(){
+  const s=testState;
+  let correct=0;
+  s.questions.forEach((q,i)=>{if(s.answers[i]===q.a)correct++;});
+  const pct=Math.round(correct/s.questions.length*100);
+  const passed=pct>=90;
+  s.done=true;
+
+  let html='';
+  if(passed){
+    html=`<div class="test-result"><span class="r-icon">🌟</span><div class="r-title" style="color:#4ec840;">测 试 通 过 ！</div>`;
+    if(s.isLevelExam){
+      GameState.passLevelExam();
+      html+=`<div class="r-score">恭喜晋升至 Lv.${GameState.player.level}！头衔：${GameState.player.title}</div>`;
+      updateBallUI();
+    }else{
+      // 标记知识点通过
+      markNodeTested(s.cat);
+      html+=`<div class="r-score">正确率 ${pct}% · 知识点已解锁！</div>`;
+    }
+  }else{
+    html=`<div class="test-result"><span class="r-icon">📚</span><div class="r-title" style="color:#f0a040;">正确率 ${pct}% · 未通过</div>`;
+    html+=`<div class="r-score">需要≥90%正确率才能通过，再试试吧！</div>`;
+  }
+  html+=`<div style="font-size:0.5rem;color:rgba(200,180,160,0.5);margin:6px 0;">答对 ${correct}/${s.questions.length} 题</div>`;
+  html+=`<button class="btn-back-test" onclick="closeTest()">返回</button></div>`;
+  document.getElementById('testCard').innerHTML=html;
+}
+
+function markNodeTested(cat){
+  const tested=JSON.parse(localStorage.getItem('lib_tested')||'{}');
+  const read=JSON.parse(localStorage.getItem('lib_read')||'{}');
+  // 模糊匹配：找到cat对应的书籍和节点
+  const map={'变量':'bk_java','运算符':'bk_java','控制流':'bk_java','数组':'bk_java','面向对象':'bk_java',
+    'Python':'bk_python','机器学习':'bk_ml','数据结构':'bk_ds'};
+  const bid=map[cat];
+  if(!bid)return;
+  const bk=window.opener?null:null; // 无法直接访问BOOK_DATA，用硬编码映射
+  const nodeMap={'变量':'j1','运算符':'j2','控制流':'j3','数组':'j4','面向对象':'j5',
+    'Python':'p1','机器学习':'ml1','数据结构':'ds1'};
+  const nid=nodeMap[cat];
+  if(!bid||!nid)return;
+  if(!tested[bid])tested[bid]={};
+  tested[bid][nid]=true;
+  localStorage.setItem('lib_tested',JSON.stringify(tested));
+  GameState.addExp(30);
+  GameState.showToast('✅ 知识点已解锁！+30 EXP');
+}
+
+function closeTest(){
+  document.getElementById('testPanel').classList.remove('open');
+  testState=null;
+}
+
+// 点击空白关闭
+document.getElementById('testPanel').addEventListener('click',function(e){if(e.target===this)closeTest();});
+
+// ==================== 初始化 ====================
+updateBallUI();
+// 点击空白关闭建议
+document.addEventListener('click',e=>{if(!e.target.closest('.wish-box'))document.getElementById('suggestions').classList.remove('show');});
+</script>
+</body>
+</html>

@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>幻想学院 · 数据森林</title>
+<link rel="stylesheet" href="../css/game-style.css">
+<link rel="stylesheet" href="../css/game-scene.css">
+<style>
+.scene {
+  min-height: 100vh;
+  overflow: hidden;
+  color: var(--text-primary);
+  background:
+    radial-gradient(circle at 28% 24%, rgba(88, 214, 106, 0.16), transparent 27%),
+    radial-gradient(circle at 72% 66%, rgba(78, 200, 220, 0.1), transparent 28%),
+    linear-gradient(180deg, #07140b 0%, #0b1c10 48%, #050907 100%);
+}
+.scene::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(90deg, rgba(128,255,128,0.035) 1px, transparent 1px),
+    linear-gradient(0deg, rgba(255,255,255,0.018) 1px, transparent 1px);
+  background-size: 86px 86px;
+  mask-image: radial-gradient(ellipse at center, #000 0%, transparent 78%);
+}
+.forest-ground {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 34%;
+  pointer-events: none;
+  background: linear-gradient(180deg, rgba(34, 78, 34, 0.18), rgba(4, 8, 5, 0.96));
+  border-top: 2px solid rgba(88,214,106,0.16);
+  box-shadow: inset 0 22px 48px rgba(0,0,0,0.54);
+}
+.firefly {
+  position: absolute;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: #baff8e;
+  box-shadow: 0 0 8px #8cff64, 0 0 18px rgba(140,255,100,0.6);
+  pointer-events: none;
+  animation: fireflyFloat 5s ease-in-out infinite;
+}
+@keyframes fireflyFloat {
+  0%, 100% { transform: translate(0,0); opacity: .3; }
+  30% { transform: translate(34px,-48px); opacity: .92; }
+  60% { transform: translate(-20px,-82px); opacity: .45; }
+}
+.forest-hud {
+  position: absolute;
+  z-index: 40;
+  top: 14px;
+  left: 18px;
+  right: 18px;
+  display: grid;
+  grid-template-columns: minmax(230px, 1fr) minmax(360px, 1.35fr) minmax(230px, 1fr);
+  gap: 12px;
+}
+.hud-panel {
+  border: 1px solid rgba(88,214,106,0.25);
+  border-radius: 8px;
+  background: linear-gradient(180deg, rgba(11, 28, 18, 0.94), rgba(5, 9, 7, 0.88));
+  box-shadow: 0 12px 28px rgba(0,0,0,0.38), inset 0 1px rgba(255,255,255,0.04);
+  padding: 10px 12px;
+}
+.forest-title {
+  color: #b9ff9a;
+  font-size: 1.04rem;
+  text-shadow: 0 0 18px rgba(88,214,106,0.34);
+}
+.forest-sub {
+  margin-top: 4px;
+  color: var(--text-dim);
+  font-size: 0.54rem;
+}
+.progress-panel {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 14px;
+  align-items: center;
+}
+.progress-num {
+  color: #b9ff9a;
+  font-size: 1.4rem;
+  font-family: var(--font-title);
+}
+.progress-track {
+  height: 12px;
+  border-radius: 999px;
+  background: rgba(0,0,0,0.38);
+  border: 1px solid rgba(255,255,255,0.08);
+  overflow: hidden;
+}
+.progress-fill {
+  width: 60%;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #58d66a, #4ec8c8, #f0c85a);
+  box-shadow: 0 0 18px rgba(88,214,106,0.32);
+}
+.progress-label {
+  color: var(--text-dim);
+  font-size: 0.54rem;
+  text-align: right;
+}
+.hud-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.hud-btn {
+  min-height: 38px;
+  padding: 0 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 6px;
+  border: 1px solid rgba(88,214,106,0.34);
+  background: rgba(88,214,106,0.08);
+  color: #d4ffc6;
+  font-size: 0.62rem;
+  text-decoration: none;
+}
+.forest-layout {
+  position: absolute;
+  z-index: 12;
+  left: 4%;
+  right: 4%;
+  top: 108px;
+  bottom: 28px;
+  display: grid;
+  grid-template-columns: minmax(440px, 1.12fr) minmax(360px, 0.88fr);
+  gap: 18px;
+}
+.game-panel {
+  border: 1px solid rgba(88,214,106,0.22);
+  border-radius: 8px;
+  background: linear-gradient(180deg, rgba(12, 27, 16, 0.92), rgba(5, 8, 6, 0.88));
+  box-shadow: 0 16px 38px rgba(0,0,0,0.38), inset 0 1px rgba(255,255,255,0.035);
+  padding: 14px;
+  overflow: hidden;
+}
+.panel-title {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  color: #b9ff9a;
+  font-size: 0.74rem;
+  margin-bottom: 12px;
+}
+.panel-title span {
+  color: var(--text-dim);
+  font-size: 0.52rem;
+}
+.forest-map {
+  position: relative;
+  min-height: 100%;
+  border-radius: 8px;
+  border: 1px solid rgba(255,255,255,0.06);
+  background:
+    radial-gradient(circle at 48% 46%, rgba(88,214,106,0.1), transparent 42%),
+    linear-gradient(180deg, rgba(255,255,255,0.02), transparent);
+}
+.forest-path {
+  position: absolute;
+  left: 11%;
+  right: 9%;
+  top: 50%;
+  height: 3px;
+  transform: rotate(8deg);
+  background: linear-gradient(90deg, rgba(88,214,106,0.22), rgba(78,200,220,0.28), rgba(240,190,90,0.16));
+  box-shadow: 0 0 18px rgba(88,214,106,0.18);
+}
+.data-node {
+  position: absolute;
+  width: 138px;
+  transform: translate(-50%, -50%);
+  text-align: center;
+  cursor: pointer;
+}
+.tree-glow {
+  width: 82px;
+  height: 82px;
+  margin: 0 auto;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #dfffd8;
+  font-size: 1.25rem;
+  background: radial-gradient(circle, rgba(88,214,106,0.24), rgba(0,0,0,0.18));
+  border: 2px solid rgba(88,214,106,0.34);
+  box-shadow: 0 0 24px rgba(88,214,106,0.2);
+}
+.data-node.active .tree-glow {
+  border-color: rgba(240,190,90,0.58);
+  color: #ffe19a;
+  box-shadow: 0 0 28px rgba(240,190,90,0.32);
+}
+.data-node.locked {
+  filter: grayscale(0.9);
+  opacity: 0.55;
+}
+.tree-name {
+  margin-top: 8px;
+  color: #e4ffdd;
+  font-size: 0.62rem;
+}
+.tree-desc {
+  margin-top: 4px;
+  color: var(--text-dim);
+  font-size: 0.48rem;
+  line-height: 1.35;
+}
+.right-stack {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  gap: 18px;
+  min-height: 0;
+}
+.challenge-card {
+  min-height: 188px;
+}
+.challenge-name {
+  color: #ffe19a;
+  font-size: 0.82rem;
+  margin-bottom: 8px;
+}
+.challenge-desc {
+  color: var(--text-dim);
+  font-size: 0.58rem;
+  line-height: 1.55;
+  min-height: 64px;
+}
+.challenge-reward {
+  margin: 10px 0 12px;
+  color: #9fe9ff;
+  font-size: 0.54rem;
+}
+.answer-grid {
+  display: grid;
+  gap: 8px;
+}
+.answer-btn {
+  min-height: 40px;
+  border-radius: 6px;
+  border: 1px solid rgba(255,255,255,0.08);
+  background: rgba(255,255,255,0.04);
+  color: rgba(235,255,230,0.82);
+  font-family: var(--font-game);
+  font-size: 0.56rem;
+  text-align: left;
+  padding: 0 10px;
+  cursor: pointer;
+}
+.answer-btn:hover {
+  border-color: rgba(88,214,106,0.42);
+  background: rgba(88,214,106,0.08);
+}
+.codex-list {
+  display: grid;
+  gap: 8px;
+}
+.codex-item {
+  display: grid;
+  grid-template-columns: 34px 1fr auto;
+  align-items: center;
+  gap: 8px;
+  min-height: 42px;
+  border-radius: 6px;
+  border: 1px solid rgba(255,255,255,0.07);
+  background: rgba(255,255,255,0.035);
+  padding: 0 10px;
+}
+.codex-icon {
+  color: #b9ff9a;
+}
+.codex-name {
+  color: #e4ffdd;
+  font-size: 0.58rem;
+}
+.codex-state {
+  color: var(--text-dim);
+  font-size: 0.48rem;
+}
+@media (max-width: 980px) {
+  .scene {
+    min-height: auto;
+    overflow: auto;
+    padding: 12px;
+  }
+  .forest-hud,
+  .forest-layout {
+    position: relative;
+    top: auto;
+    left: auto;
+    right: auto;
+    bottom: auto;
+    grid-template-columns: 1fr;
+  }
+  .forest-hud {
+    margin-bottom: 14px;
+  }
+  .forest-layout {
+    margin-bottom: 72px;
+  }
+  .forest-ground,
+  .firefly {
+    display: none;
+  }
+  .forest-map {
+    min-height: 620px;
+  }
+  .progress-panel {
+    grid-template-columns: 1fr;
+  }
+  .progress-label {
+    text-align: left;
+  }
+}
+</style>
+</head>
+<body class="scene-fade-in">
+<div class="scene">
+  <div class="forest-ground"></div>
+  <span class="firefly" style="left:15%;top:28%;animation-delay:0s;"></span>
+  <span class="firefly" style="left:34%;top:44%;animation-delay:1.2s;"></span>
+  <span class="firefly" style="left:58%;top:20%;animation-delay:2.4s;"></span>
+  <span class="firefly" style="left:78%;top:54%;animation-delay:.8s;"></span>
+  <span class="firefly" style="left:66%;top:72%;animation-delay:3s;"></span>
+
+  <header class="forest-hud">
+    <div class="hud-panel">
+      <div class="forest-title">数据森林</div>
+      <div class="forest-sub">结构之树 · 复杂度试炼 · 知识图鉴</div>
+    </div>
+    <div class="hud-panel progress-panel">
+      <div class="progress-num" id="awakenNum">3/6</div>
+      <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+      <div class="progress-label" id="progressLabel">已唤醒 50%</div>
+    </div>
+    <div class="hud-panel hud-actions">
+      <a class="hud-btn" href="algorithm-temple.html">算法殿堂</a>
+      <a class="hud-btn" href="index.html">返回地图</a>
+    </div>
+  </header>
+
+  <main class="forest-layout">
+    <section class="game-panel">
+      <div class="panel-title">结构森林地图 <span>点击树节点开始试炼</span></div>
+      <div class="forest-map" id="forestMap">
+        <div class="forest-path"></div>
+      </div>
+    </section>
+
+    <aside class="right-stack">
+      <section class="game-panel challenge-card">
+        <div class="panel-title">当前树灵试炼 <span id="challengeStatus">可挑战</span></div>
+        <div class="challenge-name" id="challengeName"></div>
+        <div class="challenge-desc" id="challengeDesc"></div>
+        <div class="challenge-reward" id="challengeReward"></div>
+        <div class="answer-grid" id="answerGrid"></div>
+      </section>
+      <section class="game-panel">
+        <div class="panel-title">知识图鉴 <span>已发现的数据结构</span></div>
+        <div class="codex-list" id="codexList"></div>
+      </section>
+    </aside>
+  </main>
+</div>
+
+<div class="scene-toast" id="game-toast"></div>
+<script src="../js/game-core.js"></script>
+<script>
+const DATA_TREES = [
+  { id:'array', name:'数组 Array', icon:'[]', desc:'连续内存，按索引访问极快。', question:'数组按索引访问任意元素的时间复杂度是？', options:['O(1)','O(log n)','O(n)'], answer:0, reward:'+40 EXP +10 金币', exp:40, coins:10, x:18, y:38, locked:false },
+  { id:'list', name:'链表 Linked List', icon:'->', desc:'节点相连，插入删除灵活。', question:'链表是否支持 O(1) 随机访问任意元素？', options:['支持','不支持','只支持尾节点'], answer:1, reward:'+40 EXP +10 金币', exp:40, coins:10, x:36, y:25, locked:false },
+  { id:'stack', name:'栈 Stack', icon:'ST', desc:'后进先出，适合回退和括号匹配。', question:'浏览器后退功能常用哪类结构思想？', options:['栈','队列','图'], answer:0, reward:'+50 EXP +15 金币', exp:50, coins:15, x:56, y:40, locked:false },
+  { id:'queue', name:'队列 Queue', icon:'QU', desc:'先进先出，适合排队任务。', question:'任务按进入顺序依次处理，更接近哪种结构？', options:['栈','队列','哈希表'], answer:1, reward:'+50 EXP +15 金币', exp:50, coins:15, x:72, y:58, locked:false },
+  { id:'tree', name:'二叉树 Tree', icon:'TR', desc:'层级结构，适合递归遍历。', question:'二叉树每个节点最多有几个孩子？', options:['1 个','2 个','无限个'], answer:1, reward:'+60 EXP +20 金币', exp:60, coins:20, x:38, y:60, locked:false },
+  { id:'graph', name:'图 Graph', icon:'GR', desc:'节点与边构成网络关系。', question:'图结构最适合表达哪类关系？', options:['线性顺序','网络连接','固定长度数组'], answer:1, reward:'+80 EXP +25 金币', exp:80, coins:25, x:84, y:30, locked:true }
+];
+
+let currentTree = DATA_TREES[0];
+const awakened = new Set(['array', 'list', 'stack']);
+
+function toastForest(text) {
+  if (window.GameState && GameState.showToast) GameState.showToast(text);
+}
+
+function renderForest() {
+  const map = document.getElementById('forestMap');
+  map.querySelectorAll('.data-node').forEach(node => node.remove());
+  DATA_TREES.forEach(tree => {
+    const node = document.createElement('div');
+    node.className = `data-node ${tree.id === currentTree.id ? 'active' : ''} ${tree.locked ? 'locked' : ''}`;
+    node.style.left = `${tree.x}%`;
+    node.style.top = `${tree.y}%`;
+    node.innerHTML = `
+      <div class="tree-glow">${tree.locked ? '锁' : tree.icon}</div>
+      <div class="tree-name">${tree.name}</div>
+      <div class="tree-desc">${tree.locked ? 'Lv.8 解锁' : tree.desc}</div>
+    `;
+    node.addEventListener('click', () => selectTree(tree.id));
+    map.appendChild(node);
+  });
+}
+
+function renderChallenge() {
+  document.getElementById('challengeName').textContent = currentTree.name;
+  document.getElementById('challengeDesc').textContent = currentTree.question;
+  document.getElementById('challengeReward').textContent = `通关奖励：${currentTree.reward}`;
+  document.getElementById('challengeStatus').textContent = awakened.has(currentTree.id) ? '已唤醒' : '可挑战';
+  document.getElementById('answerGrid').innerHTML = currentTree.options.map((option, index) => `
+    <button class="answer-btn" onclick="answerTree(${index})">${option}</button>
+  `).join('');
+}
+
+function renderCodex() {
+  const unlocked = DATA_TREES.filter(tree => !tree.locked);
+  const percent = Math.round(awakened.size / DATA_TREES.length * 100);
+  document.getElementById('awakenNum').textContent = `${awakened.size}/${DATA_TREES.length}`;
+  document.getElementById('progressFill').style.width = `${percent}%`;
+  document.getElementById('progressLabel').textContent = `已唤醒 ${percent}%`;
+  document.getElementById('codexList').innerHTML = DATA_TREES.map(tree => `
+    <div class="codex-item">
+      <div class="codex-icon">${tree.locked ? '锁' : tree.icon}</div>
+      <div class="codex-name">${tree.name}</div>
+      <div class="codex-state">${tree.locked ? '未解锁' : awakened.has(tree.id) ? '已唤醒' : '待挑战'}</div>
+    </div>
+  `).join('');
+}
+
+function selectTree(id) {
+  const tree = DATA_TREES.find(item => item.id === id);
+  if (!tree) return;
+  if (tree.locked) {
+    toastForest('图结构树需要 Lv.8 后解锁。');
+    return;
+  }
+  currentTree = tree;
+  renderForest();
+  renderChallenge();
+}
+
+function answerTree(index) {
+  if (index === currentTree.answer) {
+    awakened.add(currentTree.id);
+    if (window.GameState && GameState.addExp) GameState.addExp(currentTree.exp);
+    if (window.GameState && GameState.addCoins) GameState.addCoins(currentTree.coins);
+    toastForest(`${currentTree.name}试炼通过：${currentTree.reward}`);
+  } else {
+    const half = Math.floor(currentTree.exp / 2);
+    if (window.GameState && GameState.addExp) GameState.addExp(half);
+    toastForest(`答案不太对，但树灵给了练习经验：+${half} EXP`);
+  }
+  if (window.GameState && GameState.updateUI) GameState.updateUI();
+  renderChallenge();
+  renderCodex();
+}
+
+if (window.GameState && GameState.load) {
+  GameState.load();
+}
+renderForest();
+renderChallenge();
+renderCodex();
+</script>
+</body>
+</html>

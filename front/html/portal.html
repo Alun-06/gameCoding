@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>幻想学院 · 异界传送阵</title>
+<link rel="stylesheet" href="../css/game-style.css">
+<link rel="stylesheet" href="../css/game-scene.css">
+<style>
+.scene {
+  min-height: 100vh;
+  overflow: hidden;
+  color: var(--text-primary);
+  background:
+    radial-gradient(circle at 50% 42%, rgba(80,140,240,0.18), transparent 24%),
+    radial-gradient(circle at 50% 50%, rgba(120,180,255,0.12), transparent 36%),
+    linear-gradient(180deg, #050717 0%, #04060f 52%, #020308 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.scene::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(90deg, rgba(120,180,255,0.04) 1px, transparent 1px),
+    linear-gradient(0deg, rgba(255,255,255,0.02) 1px, transparent 1px);
+  background-size: 88px 88px;
+  mask-image: radial-gradient(ellipse at center, #000 0%, transparent 78%);
+}
+.portal-hud {
+  position: absolute;
+  top: 14px;
+  left: 18px;
+  right: 18px;
+  z-index: 40;
+  display: grid;
+  grid-template-columns: minmax(230px, 1fr) minmax(360px, 1.35fr) minmax(230px, 1fr);
+  gap: 12px;
+}
+.hud-panel {
+  border: 1px solid rgba(120,180,255,0.22);
+  border-radius: 8px;
+  background: linear-gradient(180deg, rgba(10, 16, 34, 0.94), rgba(4, 6, 12, 0.88));
+  box-shadow: 0 12px 28px rgba(0,0,0,0.38), inset 0 1px rgba(255,255,255,0.04);
+  padding: 10px 12px;
+}
+.portal-title {
+  color: #bcd6ff;
+  font-size: 1.04rem;
+  text-shadow: 0 0 18px rgba(120,180,255,0.34);
+}
+.portal-sub {
+  margin-top: 4px;
+  color: var(--text-dim);
+  font-size: 0.54rem;
+}
+.portal-status {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+.portal-pill {
+  border-radius: 6px;
+  background: rgba(255,255,255,0.04);
+  border: 1px solid rgba(255,255,255,0.08);
+  padding: 7px 8px;
+  color: #dff1ff;
+  font-size: 0.62rem;
+}
+.portal-pill span {
+  display: block;
+  margin-top: 2px;
+  color: var(--text-dim);
+  font-size: 0.48rem;
+}
+.portal-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.hud-btn {
+  min-height: 38px;
+  padding: 0 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 6px;
+  border: 1px solid rgba(120,180,255,0.34);
+  background: rgba(120,180,255,0.08);
+  color: #dff1ff;
+  font-size: 0.62rem;
+  text-decoration: none;
+}
+.portal-core {
+  position: relative;
+  width: min(68vw, 640px);
+  aspect-ratio: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.portal-ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 2px solid rgba(120,180,255,0.26);
+  background: radial-gradient(circle, rgba(80,140,240,0.12) 0%, transparent 68%);
+  box-shadow: 0 0 80px rgba(80,140,240,0.18), inset 0 0 60px rgba(120,180,255,0.08);
+  animation: portalPulse 3s ease-in-out infinite;
+}
+.portal-ring.r2 {
+  inset: 10%;
+  border-color: rgba(120,180,255,0.36);
+  animation-duration: 4.2s;
+}
+.portal-ring.r3 {
+  inset: 22%;
+  border-color: rgba(240,190,90,0.26);
+  animation-duration: 5.6s;
+}
+@keyframes portalPulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.04); }
+}
+.portal-symbol {
+  position: relative;
+  z-index: 2;
+  width: 164px;
+  height: 164px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 4rem;
+  color: #bcd6ff;
+  background: radial-gradient(circle, rgba(255,255,255,0.16), rgba(80,140,240,0.22) 42%, rgba(4,6,12,0.94));
+  box-shadow: 0 0 40px rgba(80,140,240,0.36), inset 0 0 30px rgba(255,255,255,0.08);
+}
+.portal-title-big {
+  position: absolute;
+  left: 50%;
+  bottom: -78px;
+  transform: translateX(-50%);
+  text-align: center;
+  color: #d7e7ff;
+  font-size: 1rem;
+  letter-spacing: 3px;
+}
+.portal-desc {
+  position: absolute;
+  left: 50%;
+  bottom: -112px;
+  transform: translateX(-50%);
+  width: min(80vw, 560px);
+  text-align: center;
+  color: var(--text-dim);
+  font-size: 0.58rem;
+  line-height: 1.6;
+}
+.portal-note {
+  position: absolute;
+  left: 50%;
+  top: calc(50% + 160px);
+  transform: translateX(-50%);
+  color: rgba(255,255,255,0.24);
+  font-size: 0.5rem;
+}
+.portal-footer {
+  position: absolute;
+  bottom: 18px;
+  z-index: 40;
+}
+.return-btn {
+  min-height: 42px;
+  padding: 0 14px;
+  border-radius: 6px;
+  border: 1px solid rgba(120,180,255,0.34);
+  background: rgba(120,180,255,0.08);
+  color: #dff1ff;
+  text-decoration: none;
+  font-size: 0.62rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+@media (max-width: 980px) {
+  .scene {
+    min-height: auto;
+    overflow: auto;
+    padding: 12px;
+  }
+  .portal-hud {
+    position: relative;
+    top: auto;
+    left: auto;
+    right: auto;
+    grid-template-columns: 1fr;
+    margin-bottom: 14px;
+  }
+  .portal-core {
+    width: min(86vw, 440px);
+    margin: 72px 0 100px;
+  }
+  .portal-footer {
+    position: relative;
+    bottom: auto;
+    margin-bottom: 18px;
+  }
+  .portal-status {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+</style>
+</head>
+<body class="scene-fade-in">
+<div class="scene">
+  <header class="portal-hud">
+    <div class="hud-panel">
+      <div class="portal-title">异界传送阵</div>
+      <div class="portal-sub">高危区域 · 未知副本 · 只为强者开启</div>
+    </div>
+    <div class="hud-panel portal-status">
+      <div class="portal-pill">稳定<span>符文频率</span></div>
+      <div class="portal-pill">95%<span>能量充盈</span></div>
+      <div class="portal-pill">S 级<span>危险评估</span></div>
+      <div class="portal-pill">开启中<span>传送状态</span></div>
+    </div>
+    <div class="hud-panel portal-actions">
+      <a class="hud-btn" href="index.html">世界地图</a>
+      <a class="hud-btn" href="profile.html">角色档案</a>
+    </div>
+  </header>
+
+  <div class="portal-core" onclick="enterPortal()">
+    <div class="portal-ring"></div>
+    <div class="portal-ring r2"></div>
+    <div class="portal-ring r3"></div>
+    <div class="portal-symbol">⟡</div>
+    <div class="portal-title-big">异界传送阵</div>
+    <div class="portal-desc">这里连接着尚未探索的远方。进入后可能遇到新的 Boss、隐藏地图、特殊技能卡牌，或是下一条主线的入口。</div>
+    <div class="portal-note">点击核心可触发传送提示</div>
+  </div>
+
+  <div class="portal-footer">
+    <a href="index.html" class="return-btn">返回世界地图</a>
+  </div>
+</div>
+
+<div class="scene-toast" id="game-toast"></div>
+<script src="../js/game-core.js"></script>
+<script>
+function enterPortal() {
+  if (window.GameState && GameState.showToast) {
+    GameState.showToast('传送阵已锁定目标坐标。暂未开放的区域，敬请期待后续副本。');
+  }
+}
+</script>
+</body>
+</html>

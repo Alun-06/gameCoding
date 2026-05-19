@@ -1,0 +1,864 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>幻想学院 · 中央广场</title>
+<link rel="stylesheet" href="../css/game-style.css">
+<link rel="stylesheet" href="../css/game-scene.css">
+<style>
+.scene {
+  min-height: 100vh;
+  overflow: hidden;
+  color: var(--text-primary);
+  background:
+    radial-gradient(circle at 40% 20%, rgba(255, 180, 80, 0.14), transparent 28%),
+    radial-gradient(circle at 65% 60%, rgba(255, 140, 60, 0.1), transparent 26%),
+    radial-gradient(circle at 30% 75%, rgba(240, 190, 90, 0.08), transparent 24%),
+    linear-gradient(180deg, #1a1008 0%, #120d06 48%, #0a0804 100%);
+}
+.scene::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(90deg, rgba(255,180,80,0.035) 1px, transparent 1px),
+    linear-gradient(0deg, rgba(255,255,255,0.018) 1px, transparent 1px);
+  background-size: 78px 78px;
+  mask-image: radial-gradient(ellipse at center, #000 0%, transparent 78%);
+}
+.plaza-floor {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 28%;
+  pointer-events: none;
+  background:
+    repeating-linear-gradient(90deg, rgba(240,190,90,0.05) 0 1px, transparent 1px 68px),
+    linear-gradient(180deg, rgba(60, 40, 20, 0.18), rgba(8, 5, 3, 0.96));
+  border-top: 2px solid rgba(240,190,90,0.16);
+  box-shadow: inset 0 22px 48px rgba(0,0,0,0.54);
+}
+.plaza-glow {
+  position: absolute;
+  left: 50%;
+  bottom: 8%;
+  width: 500px;
+  height: 200px;
+  transform: translateX(-50%);
+  border-radius: 50%;
+  pointer-events: none;
+  background: radial-gradient(ellipse, rgba(255, 180, 60, 0.22), rgba(180, 120, 40, 0.08) 48%, transparent 72%);
+  animation: glowSoft 3s ease-in-out infinite;
+}
+.lantern {
+  position: absolute;
+  width: 14px;
+  height: 20px;
+  border-radius: 50% 50% 30% 30%;
+  background: radial-gradient(circle at 40% 30%, rgba(255,220,140,0.9), rgba(255,140,40,0.5));
+  box-shadow: 0 0 18px rgba(255,160,60,0.5);
+  pointer-events: none;
+  animation: lanternSwing 4s ease-in-out infinite;
+}
+@keyframes lanternSwing {
+  0%,100% { transform: translateY(0) rotate(-2deg); }
+  50% { transform: translateY(-6px) rotate(2deg); }
+}
+
+/* HUD */
+.plaza-hud {
+  position: absolute;
+  z-index: 40;
+  top: 14px;
+  left: 18px;
+  right: 18px;
+  display: grid;
+  grid-template-columns: minmax(230px, 1fr) minmax(360px, 1.35fr) minmax(230px, 1fr);
+  gap: 12px;
+  align-items: stretch;
+}
+.hud-panel {
+  border: 1px solid rgba(240,190,90,0.25);
+  border-radius: 8px;
+  background: linear-gradient(180deg, rgba(35, 20, 12, 0.94), rgba(10, 7, 5, 0.88));
+  box-shadow: 0 12px 28px rgba(0,0,0,0.38), inset 0 1px rgba(255,255,255,0.04);
+  padding: 10px 12px;
+}
+.plaza-title {
+  color: #ffd88a;
+  font-size: 1.04rem;
+  text-shadow: 0 0 18px rgba(240,190,90,0.34);
+}
+.plaza-sub {
+  margin-top: 4px;
+  color: var(--text-dim);
+  font-size: 0.54rem;
+}
+.status-strip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+.status-pill {
+  border-radius: 6px;
+  background: rgba(255,255,255,0.04);
+  border: 1px solid rgba(255,255,255,0.08);
+  padding: 7px 8px;
+  color: #ffe4ad;
+  font-size: 0.62rem;
+}
+.status-pill span {
+  display: block;
+  margin-top: 2px;
+  color: var(--text-dim);
+  font-size: 0.48rem;
+}
+.hud-actions {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 8px;
+}
+.hud-btn {
+  min-height: 38px;
+  padding: 0 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 6px;
+  border: 1px solid rgba(240,190,90,0.34);
+  background: rgba(240,190,90,0.08);
+  color: #f7d887;
+  font-size: 0.62rem;
+  text-decoration: none;
+  cursor: pointer;
+}
+.hud-btn:hover {
+  border-color: rgba(240,190,90,0.6);
+  background: rgba(240,190,90,0.15);
+}
+
+/* Layout */
+.plaza-layout {
+  position: absolute;
+  z-index: 12;
+  left: 3%;
+  right: 3%;
+  top: 108px;
+  bottom: 28px;
+  display: grid;
+  grid-template-columns: minmax(340px, 1fr) minmax(380px, 1.1fr) minmax(280px, 0.85fr);
+  gap: 16px;
+  align-items: stretch;
+}
+.game-panel {
+  border: 1px solid rgba(240,190,90,0.2);
+  border-radius: 8px;
+  background: linear-gradient(180deg, rgba(30, 19, 13, 0.92), rgba(8, 6, 5, 0.88));
+  box-shadow: 0 16px 38px rgba(0,0,0,0.38), inset 0 1px rgba(255,255,255,0.035);
+  padding: 14px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+.panel-title {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  color: #ffd88a;
+  font-size: 0.74rem;
+  margin-bottom: 12px;
+  flex-shrink: 0;
+}
+.panel-title span {
+  color: var(--text-dim);
+  font-size: 0.52rem;
+}
+
+/* Task Panel */
+.task-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  overflow-y: auto;
+  flex: 1;
+  min-height: 0;
+  padding-right: 4px;
+}
+.task-card {
+  position: relative;
+  min-height: 90px;
+  border-radius: 8px;
+  border: 1px solid rgba(255,255,255,0.08);
+  background:
+    radial-gradient(circle at 50% 0%, rgba(240,190,90,0.1), transparent 42%),
+    rgba(255,255,255,0.03);
+  padding: 12px;
+  cursor: pointer;
+  transition: all 0.25s;
+}
+.task-card:hover {
+  border-color: rgba(240,190,90,0.4);
+  transform: translateY(-2px);
+  box-shadow: 0 8px 24px rgba(0,0,0,0.3);
+}
+.task-card.accepted {
+  border-color: rgba(78,200,220,0.4);
+  box-shadow: 0 0 16px rgba(78,200,220,0.1), inset 0 0 12px rgba(78,200,220,0.04);
+}
+.task-card.completed {
+  opacity: 0.55;
+  filter: grayscale(0.5);
+}
+.task-tier {
+  position: absolute;
+  right: 10px;
+  top: 10px;
+  font-size: 0.48rem;
+  padding: 2px 6px;
+  border-radius: 4px;
+}
+.task-tier.daily { color: #8cf0a8; background: rgba(140,240,168,0.12); border: 1px solid rgba(140,240,168,0.25); }
+.task-tier.weekly { color: #c8a0ff; background: rgba(200,160,255,0.12); border: 1px solid rgba(200,160,255,0.25); }
+.task-tier.special { color: #ffb85c; background: rgba(255,184,92,0.12); border: 1px solid rgba(255,184,92,0.25); }
+.task-name {
+  color: #f4dfb0;
+  font-size: 0.66rem;
+  margin-bottom: 4px;
+  padding-right: 60px;
+}
+.task-desc {
+  color: var(--text-dim);
+  font-size: 0.5rem;
+  line-height: 1.45;
+  margin-bottom: 8px;
+}
+.task-reward {
+  color: #ffd88a;
+  font-size: 0.5rem;
+}
+.task-actions {
+  display: flex;
+  gap: 6px;
+  margin-top: 8px;
+}
+.task-btn {
+  padding: 5px 12px;
+  border-radius: 5px;
+  border: 1px solid rgba(240,190,90,0.3);
+  background: rgba(240,190,90,0.1);
+  color: #f7d887;
+  font-size: 0.52rem;
+  cursor: pointer;
+  font-family: var(--font-game);
+}
+.task-btn:hover {
+  background: rgba(240,190,90,0.25);
+  border-color: rgba(240,190,90,0.55);
+}
+.task-btn.accept-btn {
+  border-color: rgba(78,200,220,0.35);
+  background: rgba(78,200,220,0.12);
+  color: #9fe9ff;
+}
+.task-btn.accept-btn:hover {
+  background: rgba(78,200,220,0.25);
+  border-color: rgba(78,200,220,0.6);
+}
+.task-btn.done-btn {
+  border-color: rgba(140,240,168,0.35);
+  background: rgba(140,240,168,0.12);
+  color: #8cf0a8;
+}
+.task-progress {
+  height: 4px;
+  border-radius: 2px;
+  background: rgba(0,0,0,0.3);
+  margin-top: 6px;
+  overflow: hidden;
+}
+.task-progress-fill {
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #f0c85a, #ffa040);
+  transition: width 0.4s;
+}
+
+/* Chat/Community Panel */
+.chat-panel {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  min-height: 0;
+  flex: 1;
+}
+.chat-pane {
+  min-height: 0;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+.msg {
+  margin-bottom: 10px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  font-size: 0.64rem;
+  line-height: 1.55;
+  border: 1px solid rgba(255,255,255,0.08);
+}
+.msg.other {
+  background: rgba(240,190,90,0.07);
+  border-color: rgba(240,190,90,0.16);
+  color: #f4dfb0;
+}
+.msg.self {
+  margin-left: 28px;
+  background: rgba(78,200,220,0.06);
+  border-color: rgba(78,200,220,0.14);
+  color: #c8f3ff;
+}
+.msg.system {
+  text-align: center;
+  background: transparent;
+  border: none;
+  color: var(--text-dim);
+  font-size: 0.5rem;
+  padding: 4px;
+}
+.msg-header {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 4px;
+  color: var(--text-dim);
+  font-size: 0.48rem;
+}
+.msg-header .author {
+  color: #ffd88a;
+}
+.chat-input-area {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(255,255,255,0.08);
+}
+.chat-input-area input {
+  min-width: 0;
+  height: 42px;
+  padding: 0 12px;
+  border-radius: 6px;
+  border: 1px solid rgba(240,190,90,0.26);
+  background: rgba(3, 6, 16, 0.82);
+  color: #ffe4ad;
+  outline: none;
+  font-family: var(--font-body);
+}
+.chat-input-area input:focus {
+  border-color: rgba(240,190,90,0.55);
+  box-shadow: 0 0 16px rgba(240,190,90,0.1);
+}
+.quick-shares {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+.quick-share-btn {
+  padding: 4px 10px;
+  border-radius: 4px;
+  border: 1px solid rgba(255,255,255,0.08);
+  background: rgba(255,255,255,0.03);
+  color: rgba(230,245,255,0.7);
+  font-size: 0.5rem;
+  cursor: pointer;
+  font-family: var(--font-game);
+}
+.quick-share-btn:hover {
+  border-color: rgba(240,190,90,0.4);
+  background: rgba(240,190,90,0.08);
+  color: #ffe4ad;
+}
+
+/* Notice Board */
+.notice-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  overflow-y: auto;
+  flex: 1;
+  min-height: 0;
+}
+.notice-card {
+  border-radius: 8px;
+  border: 1px solid rgba(255,255,255,0.07);
+  background: rgba(255,255,255,0.025);
+  padding: 10px 12px;
+}
+.notice-card.pinned {
+  border-color: rgba(240,190,90,0.25);
+  background: rgba(240,190,90,0.05);
+}
+.notice-type {
+  font-size: 0.46rem;
+  padding: 2px 6px;
+  border-radius: 3px;
+  display: inline-block;
+  margin-bottom: 6px;
+}
+.notice-type.hot { color: #ff8c6c; background: rgba(255,140,108,0.12); border: 1px solid rgba(255,140,108,0.2); }
+.notice-type.info { color: #9fe9ff; background: rgba(158,233,255,0.1); border: 1px solid rgba(158,233,255,0.18); }
+.notice-type.event { color: #ffd88a; background: rgba(255,216,138,0.1); border: 1px solid rgba(255,216,138,0.2); }
+.notice-title {
+  color: #f4dfb0;
+  font-size: 0.6rem;
+  margin-bottom: 4px;
+}
+.notice-desc {
+  color: var(--text-dim);
+  font-size: 0.48rem;
+  line-height: 1.4;
+}
+.notice-time {
+  color: var(--text-dim);
+  font-size: 0.44rem;
+  margin-top: 6px;
+}
+
+/* Stats mini row */
+.stats-mini {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+  margin-top: 12px;
+}
+.stat-mini {
+  border-radius: 6px;
+  background: rgba(255,255,255,0.03);
+  border: 1px solid rgba(255,255,255,0.07);
+  padding: 8px 10px;
+  text-align: center;
+}
+.stat-mini .val {
+  color: #ffd88a;
+  font-size: 0.8rem;
+}
+.stat-mini .lbl {
+  color: var(--text-dim);
+  font-size: 0.44rem;
+  margin-top: 2px;
+}
+
+/* Scrollbar */
+.task-list::-webkit-scrollbar,
+.chat-pane::-webkit-scrollbar,
+.notice-list::-webkit-scrollbar {
+  width: 4px;
+}
+.task-list::-webkit-scrollbar-thumb,
+.chat-pane::-webkit-scrollbar-thumb,
+.notice-list::-webkit-scrollbar-thumb {
+  background: rgba(240,190,90,0.2);
+  border-radius: 2px;
+}
+
+@media (max-width: 1060px) {
+  .scene {
+    min-height: auto;
+    overflow: auto;
+    padding: 12px;
+  }
+  .plaza-hud,
+  .plaza-layout {
+    position: relative;
+    top: auto;
+    left: auto;
+    right: auto;
+    bottom: auto;
+    grid-template-columns: 1fr;
+  }
+  .plaza-hud {
+    margin-bottom: 14px;
+  }
+  .plaza-layout {
+    margin-bottom: 72px;
+  }
+  .plaza-floor,
+  .plaza-glow,
+  .lantern {
+    display: none;
+  }
+  .status-strip {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+</style>
+</head>
+<body class="scene-fade-in">
+<div class="scene">
+  <div class="plaza-floor"></div>
+  <div class="plaza-glow"></div>
+  <span class="lantern" style="left:28%;top:14%;animation-delay:0s;"></span>
+  <span class="lantern" style="left:52%;top:12%;animation-delay:0.6s;"></span>
+  <span class="lantern" style="left:74%;top:15%;animation-delay:1.2s;"></span>
+
+  <header class="plaza-hud">
+    <div class="hud-panel">
+      <div class="plaza-title">中央广场</div>
+      <div class="plaza-sub">冒险者聚集地 · 任务接取 · 心得交流</div>
+    </div>
+    <div class="hud-panel status-strip">
+      <div class="status-pill">今日在线<span id="onlineCount">--</span></div>
+      <div class="status-pill"><span data-stat="level">1</span> 级<span>冒险等级</span></div>
+      <div class="status-pill"><span data-stat="coins">0</span> 金币<span>当前资源</span></div>
+      <div class="status-pill"><span id="taskCount">0/3</span><span>今日任务</span></div>
+    </div>
+    <div class="hud-panel hud-actions">
+      <a class="hud-btn" href="workshop.html">创新工坊</a>
+      <a class="hud-btn" href="index.html">返回地图</a>
+    </div>
+  </header>
+
+  <main class="plaza-layout">
+    <!-- 任务大厅 -->
+    <section class="game-panel">
+      <div class="panel-title">任务大厅 <span id="taskRefreshLabel">每日刷新</span></div>
+      <div class="task-list" id="taskList"></div>
+    </section>
+
+    <!-- 心得广场 -->
+    <section class="game-panel chat-panel">
+      <div class="panel-title">心得广场 <span>冒险者们分享的学习经验</span></div>
+      <div class="quick-shares" id="quickShares"></div>
+      <div class="chat-pane" id="chatPane"></div>
+      <div class="chat-input-area">
+        <input type="text" id="chatInput" placeholder="分享你的学习心得..." onkeypress="if(event.key==='Enter')sendPost()">
+        <button class="scene-btn emerald" onclick="sendPost()">发布</button>
+      </div>
+    </section>
+
+    <!-- 公告栏 -->
+    <section class="game-panel">
+      <div class="panel-title">公告栏 <span>广场最新动态</span></div>
+      <div class="notice-list" id="noticeList"></div>
+      <div class="stats-mini">
+        <div class="stat-mini">
+          <div class="val" id="statPosts">0</div>
+          <div class="lbl">今日发言</div>
+        </div>
+        <div class="stat-mini">
+          <div class="val" id="statCompleted">0</div>
+          <div class="lbl">完成任务</div>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<div class="scene-toast" id="game-toast"></div>
+<script src="../js/game-core.js"></script>
+<script>
+// ==================== 任务系统 ====================
+const DAILY_TASKS = [
+  { id:'d1', type:'daily', name:'勤学苦练', desc:'在任意场景完成 3 次问答或训练', target:3, progress:0, reward:{exp:30, coins:15}, icon:'📖' },
+  { id:'d2', type:'daily', name:'探索者', desc:'访问 3 个不同的场景地点', target:3, progress:0, reward:{exp:20, coins:10}, icon:'🗺️' },
+  { id:'d3', type:'daily', name:'知识分享', desc:'在中央广场发布 1 条学习心得', target:1, progress:0, reward:{exp:25, coins:12}, icon:'💬' },
+  { id:'d4', type:'daily', name:'实战演练', desc:'完成 1 次 Boss 挑战或竞技场对战', target:1, progress:0, reward:{exp:40, coins:20}, icon:'⚔️' },
+  { id:'d5', type:'daily', name:'金币收集', desc:'通过任意方式获得 50 金币', target:50, progress:0, reward:{exp:15, coins:25}, icon:'💰' },
+];
+
+const WEEKLY_TASKS = [
+  { id:'w1', type:'weekly', name:'勇士试炼', desc:'本周内击败 3 个 Boss', target:3, progress:0, reward:{exp:150, coins:80, gems:2}, icon:'🐉' },
+  { id:'w2', type:'weekly', name:'博学者', desc:'本周内在图书馆阅读 5 本知识卡牌', target:5, progress:0, reward:{exp:120, coins:60, gems:1}, icon:'📚' },
+  { id:'w3', type:'weekly', name:'工坊锻造', desc:'本周内完成 2 个工坊项目', target:2, progress:0, reward:{exp:200, coins:100, gems:3}, icon:'🔧' },
+];
+
+// ==================== 广场发言系统 ====================
+const QUICK_SHARES = [
+  { icon:'💡', text:'今天学到一个新技巧：多用调试工具逐步跟踪代码，比直接读源码更容易理解执行流程。' },
+  { icon:'🎯', text:'推荐一个学习方法：每天先做一道算法题热身，再进入系统学习，效率会高很多。' },
+  { icon:'📝', text:'记笔记真的很重要！用思维导图整理知识点，复习时一目了然。' },
+  { icon:'🔥', text:'刚通关了Boss挑战塔第10层，分享一下心得：先理解题意再作答，不要急着点选项。' },
+  { icon:'🤝', text:'遇到不会的问题不要死磕，去AI实验室问Merlin，或者来广场看看别人的经验分享。' },
+  { icon:'🌟', text:'坚持每天打卡学习30分钟，一个月后你会发现进步超乎想象！' },
+];
+
+const SYSTEM_NOTICES = [
+  { type:'hot', pinned:true, title:'欢迎来到中央广场！', desc:'这里是幻想学院冒险者们的聚集地。你可以接取每日任务、分享学习心得、查看最新公告。', time:'长期有效' },
+  { type:'event', pinned:true, title:'广场公约', desc:'友善交流，分享真实的学习经验。禁止发布无关广告和不良信息。优质分享会被置顶展示。', time:'长期有效' },
+  { type:'hot', pinned:false, title:'本周热门：算法入门路径', desc:'多位冒险者推荐从排序算法开始，逐步过渡到搜索、动态规划。数据森林和算法塔是最佳修炼场所。', time:'3天前' },
+  { type:'info', pinned:false, title:'新功能上线：任务大厅', desc:'每日任务现已开放！完成任务可获得经验、金币和宝石奖励。每日0点刷新任务进度。', time:'1天前' },
+  { type:'info', pinned:false, title:'Boss挑战塔更新', desc:'Boss挑战塔新增至32层，每层守护者都代表着不同的知识领域。击败它们证明你的实力吧！', time:'2天前' },
+];
+
+// ==================== 状态管理 ====================
+function loadPlazaState() {
+  const raw = localStorage.getItem('plaza_state');
+  if (raw) {
+    try { return JSON.parse(raw); } catch(e) {}
+  }
+  return {
+    acceptedTasks: [],      // [{taskId, progress, completed}]
+    completedTaskIds: [],   // today's completed
+    posts: [],              // [{author, text, time}]
+    lastRefreshDate: '',    // YYYY-MM-DD for daily reset
+    lastWeekRefresh: '',    // YYYY-MM-DD Monday for weekly reset
+    todayPostCount: 0,
+    totalCompleted: 0,
+  };
+}
+
+function savePlazaState(state) {
+  localStorage.setItem('plaza_state', JSON.stringify(state));
+}
+
+let plazaState = loadPlazaState();
+
+// Daily/weekly refresh check
+function checkRefresh() {
+  const today = new Date().toISOString().split('T')[0];
+  const dayOfWeek = new Date().getDay();
+  const monday = new Date();
+  monday.setDate(monday.getDate() - ((dayOfWeek + 6) % 7));
+  const weekKey = monday.toISOString().split('T')[0];
+
+  if (plazaState.lastRefreshDate !== today) {
+    plazaState.lastRefreshDate = today;
+    plazaState.completedTaskIds = [];
+    plazaState.acceptedTasks = [];
+    plazaState.todayPostCount = 0;
+  }
+  if (plazaState.lastWeekRefresh !== weekKey) {
+    plazaState.lastWeekRefresh = weekKey;
+    plazaState.acceptedTasks = plazaState.acceptedTasks.filter(t => !t.taskId.startsWith('w'));
+  }
+  savePlazaState(plazaState);
+}
+
+// ==================== 任务渲染 ====================
+function getAllTasks() {
+  return [...DAILY_TASKS, ...WEEKLY_TASKS];
+}
+
+function getTaskState(taskId) {
+  const accepted = plazaState.acceptedTasks.find(t => t.taskId === taskId);
+  const completed = plazaState.completedTaskIds.includes(taskId);
+  return { accepted: !!accepted, completed, progress: accepted ? accepted.progress : 0 };
+}
+
+function renderTasks() {
+  const tasks = getAllTasks();
+  const acceptedCount = plazaState.acceptedTasks.filter(t => !plazaState.completedTaskIds.includes(t.taskId)).length;
+  document.getElementById('taskCount').textContent = `${acceptedCount}/${plazaState.acceptedTasks.length || 0}`;
+
+  document.getElementById('taskList').innerHTML = tasks.map(task => {
+    const state = getTaskState(task.id);
+    let cardClass = '';
+    if (state.completed) cardClass = 'completed';
+    else if (state.accepted) cardClass = 'accepted';
+
+    const progressPct = state.accepted ? Math.min(100, Math.round((state.progress / task.target) * 100)) : 0;
+
+    let actionsHtml = '';
+    if (state.completed) {
+      actionsHtml = '<span style="color:#8cf0a8;font-size:0.52rem;">已完成</span>';
+    } else if (state.accepted) {
+      actionsHtml = `
+        <div class="task-progress"><div class="task-progress-fill" style="width:${progressPct}%"></div></div>
+        <div class="task-actions">
+          <span style="color:var(--text-dim);font-size:0.48rem;">进度 ${state.progress}/${task.target}</span>
+          <button class="task-btn done-btn" onclick="completeTask('${task.id}')">提交完成</button>
+        </div>`;
+    } else {
+      actionsHtml = `
+        <button class="task-btn accept-btn" onclick="acceptTask('${task.id}')">接受任务</button>`;
+    }
+
+    return `
+      <div class="task-card ${cardClass}">
+        <div class="task-tier ${task.type}">${task.type === 'daily' ? '每日' : task.type === 'weekly' ? '每周' : '特殊'}</div>
+        <div class="task-name">${task.icon} ${task.name}</div>
+        <div class="task-desc">${task.desc}</div>
+        <div class="task-reward">奖励：${task.reward.exp} EXP · ${task.reward.coins} 金币${task.reward.gems ? ' · ' + task.reward.gems + ' 宝石' : ''}</div>
+        ${actionsHtml}
+      </div>`;
+  }).join('');
+}
+
+function acceptTask(taskId) {
+  const task = getAllTasks().find(t => t.id === taskId);
+  if (!task) return;
+  if (plazaState.acceptedTasks.find(t => t.taskId === taskId)) return;
+
+  // Limit daily accepted to 3
+  const dailyAccepted = plazaState.acceptedTasks.filter(t => t.taskId.startsWith('d') && !plazaState.completedTaskIds.includes(t.taskId)).length;
+  if (task.type === 'daily' && dailyAccepted >= 3) {
+    toastPlaza('今日已接受 3 个每日任务，先完成再接新的吧！');
+    return;
+  }
+
+  plazaState.acceptedTasks.push({ taskId, progress: 0, completed: false });
+  savePlazaState(plazaState);
+  toastPlaza(`已接受任务：${task.name}`);
+  renderTasks();
+  updateStats();
+}
+
+function completeTask(taskId) {
+  const task = getAllTasks().find(t => t.id === taskId);
+  if (!task) return;
+  const accepted = plazaState.acceptedTasks.find(t => t.taskId === taskId);
+  if (!accepted) return;
+  if (plazaState.completedTaskIds.includes(taskId)) return;
+
+  if (accepted.progress < task.target) {
+    toastPlaza('任务进度不足，继续加油吧！');
+    return;
+  }
+
+  plazaState.completedTaskIds.push(taskId);
+  accepted.completed = true;
+  plazaState.totalCompleted = (plazaState.totalCompleted || 0) + 1;
+
+  if (window.GameState) {
+    GameState.addExp(task.reward.exp);
+    GameState.addCoins(task.reward.coins);
+    if (task.reward.gems) GameState.addGems(task.reward.gems);
+  }
+
+  savePlazaState(plazaState);
+  toastPlaza(`任务完成！+${task.reward.exp} EXP +${task.reward.coins} 金币${task.reward.gems ? ' +' + task.reward.gems + ' 宝石' : ''}`);
+  renderTasks();
+  updateStats();
+}
+
+// Simulate progress for demo (in real app, progress comes from actual actions)
+function addTaskProgress(taskId, amount) {
+  const accepted = plazaState.acceptedTasks.find(t => t.taskId === taskId);
+  if (!accepted) return;
+  const task = getAllTasks().find(t => t.id === taskId);
+  if (!task) return;
+  accepted.progress = Math.min(task.target, accepted.progress + amount);
+  savePlazaState(plazaState);
+  renderTasks();
+}
+
+// ==================== 心得广场 ====================
+function renderQuickShares() {
+  document.getElementById('quickShares').innerHTML = QUICK_SHARES.map((s, i) =>
+    `<button class="quick-share-btn" onclick="quickShare(${i})">${s.icon} ${s.text.substring(0, 18)}...</button>`
+  ).join('');
+}
+
+function renderPosts() {
+  const pane = document.getElementById('chatPane');
+  if (plazaState.posts.length === 0) {
+    pane.innerHTML = `
+      <div class="msg system">✨ 广场还没有发言，成为第一个分享心得的冒险者吧！</div>
+      <div class="msg system">💡 点击上方快捷分享按钮，或在下方的输入框中写下你的学习经验。</div>
+    `;
+    return;
+  }
+  pane.innerHTML = plazaState.posts.slice(-50).map((post, i) => {
+    const isSelf = post.author === (window.GameState?.player?.name || '冒险者');
+    return `
+      <div class="msg ${isSelf ? 'self' : 'other'}">
+        <div class="msg-header">
+          <span class="author">${post.author}</span>
+          <span>${post.time}</span>
+        </div>
+        ${post.text}
+      </div>`;
+  }).join('');
+  pane.scrollTop = pane.scrollHeight;
+}
+
+function sendPost() {
+  const input = document.getElementById('chatInput');
+  const text = input.value.trim();
+  if (!text) return;
+  if (text.length > 200) {
+    toastPlaza('发言内容不能超过200字。');
+    return;
+  }
+
+  const author = window.GameState?.player?.name || '冒险者';
+  const now = new Date();
+  const time = `${now.getHours().toString().padStart(2,'0')}:${now.getMinutes().toString().padStart(2,'0')}`;
+
+  plazaState.posts.push({ author, text, time: time });
+  plazaState.todayPostCount = (plazaState.todayPostCount || 0) + 1;
+
+  // Check daily task progress
+  addTaskProgress('d3', 1);
+
+  savePlazaState(plazaState);
+  input.value = '';
+  renderPosts();
+  updateStats();
+
+  if (window.GameState) {
+    GameState.addExp(5);
+    GameState.showToast('心得分享：+5 EXP');
+  }
+}
+
+function quickShare(index) {
+  const share = QUICK_SHARES[index];
+  if (!share) return;
+  document.getElementById('chatInput').value = share.text;
+  sendPost();
+}
+
+// ==================== 公告栏 ====================
+function renderNotices() {
+  document.getElementById('noticeList').innerHTML = SYSTEM_NOTICES.map(n => `
+    <div class="notice-card ${n.pinned ? 'pinned' : ''}">
+      <div class="notice-type ${n.type}">${n.type === 'hot' ? '热门' : n.type === 'info' ? '资讯' : '活动'}</div>
+      <div class="notice-title">${n.pinned ? '📌 ' : ''}${n.title}</div>
+      <div class="notice-desc">${n.desc}</div>
+      <div class="notice-time">${n.time}</div>
+    </div>
+  `).join('');
+}
+
+// ==================== 统计面板 ====================
+function updateStats() {
+  document.getElementById('statPosts').textContent = plazaState.todayPostCount || 0;
+  document.getElementById('statCompleted').textContent = plazaState.totalCompleted || 0;
+  document.getElementById('onlineCount').textContent = Math.floor(Math.random() * 30 + 10);
+}
+
+// ==================== Toast ====================
+function toastPlaza(msg) {
+  if (window.GameState && GameState.showToast) {
+    GameState.showToast(msg);
+    return;
+  }
+  const toast = document.getElementById('game-toast');
+  if (!toast) return;
+  toast.textContent = msg;
+  toast.classList.add('show');
+  clearTimeout(toast._timeout);
+  toast._timeout = setTimeout(() => toast.classList.remove('show'), 2500);
+}
+
+// ==================== 初始化 ====================
+function initPlaza() {
+  checkRefresh();
+  renderTasks();
+  renderQuickShares();
+  renderPosts();
+  renderNotices();
+  updateStats();
+
+  if (window.GameState && GameState.load) {
+    GameState.load();
+    GameState.updateUI();
+  }
+}
+
+document.addEventListener('DOMContentLoaded', initPlaza);
+</script>
+</body>
+</html>

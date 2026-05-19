@@ -1,0 +1,18 @@
+[
+  {
+    "id": 1,
+    "username": "demo",
+    "password": "e10adc3949ba59abbe56e057f20f883e",
+    "nickname": "冒险者",
+    "level": 15,
+    "exp": 6060,
+    "coins": 13945,
+    "gems": 62,
+    "title": "中级术士",
+    "achievements": [],
+    "boss_defeated": [],
+    "shop_owned": [],
+    "created_at": "2025-05-01",
+    "expToNext": 11065
+  }
+]

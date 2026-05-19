@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>幻想学院 · 竞技场</title>
+<link rel="stylesheet" href="../css/game-style.css">
+<link rel="stylesheet" href="../css/game-scene.css">
+<style>
+/* === 古罗马竞技场 === */
+.scene {
+  background:
+    radial-gradient(ellipse at 50% 56%, rgba(240,160,40,0.16) 0%, transparent 38%),
+    radial-gradient(ellipse at 50% 30%, #3a2810 0%, transparent 55%),
+    radial-gradient(ellipse at 50% 80%, #2a1a08 0%, transparent 45%),
+    linear-gradient(180deg, #1a1208 0%, #241a0c 50%, #140e06 100%);
+}
+/* 火炬 */
+.torch {
+  position: absolute; z-index: 1; pointer-events: none;
+  width: 8px; height: 60px;
+  background: linear-gradient(90deg, #3a2a10, #5a4a20, #3a2a10);
+  border-radius: 3px;
+}
+.torch::after {
+  content: ''; position: absolute; top: -28px; left: -10px;
+  width: 28px; height: 32px;
+  background: radial-gradient(ellipse at 50% 70%, rgba(240,140,20,0.8) 0%, rgba(240,100,10,0.3) 40%, transparent 70%);
+  border-radius: 50%;
+  animation: torchFlicker 0.3s ease-in-out infinite alternate;
+}
+@keyframes torchFlicker {
+  0% { transform: scaleY(1) scaleX(1); opacity: 0.8; }
+  100% { transform: scaleY(1.15) scaleX(0.9); opacity: 1; }
+}
+/* 拱门 */
+.arch {
+  position: absolute; z-index: 1; pointer-events: none;
+  width: 80px; height: 120px;
+  border: 6px solid #4a3820;
+  border-radius: 80px 80px 0 0;
+  border-bottom: none;
+  box-shadow: inset 0 10px 20px rgba(0,0,0,0.4);
+}
+/* 沙地擂台 */
+.arena-floor {
+  position: absolute; bottom: 12%; left: 10%; right: 10%;
+  height: 200px; z-index: 2; pointer-events: none;
+  background: radial-gradient(ellipse at 50% 50%, #5a4820 0%, #3a2810 60%, #2a1a08 100%);
+  border-radius: 50%;
+  border: 4px solid #6a5830;
+  box-shadow: 0 0 40px rgba(0,0,0,0.5), inset 0 0 30px rgba(0,0,0,0.3);
+}
+
+/* 对手卡片 */
+.opponent {
+  position: absolute; z-index: 10; cursor: pointer;
+  transition: transform 0.3s, filter 0.3s;
+  text-align: center;
+  width: 170px; padding: 14px 12px 12px;
+  border: 1px solid rgba(240,180,80,0.22);
+  border-radius: 8px;
+  background: linear-gradient(180deg, rgba(42,28,12,0.82), rgba(12,8,4,0.88));
+  box-shadow: 0 16px 34px rgba(0,0,0,0.46), inset 0 1px 0 rgba(255,255,255,0.06);
+}
+.opponent:hover {
+  transform: translateY(-8px) scale(1.03);
+  filter: drop-shadow(0 0 16px rgba(240,160,40,0.62));
+  border-color: var(--accent-gold);
+}
+.opponent .opp-avatar {
+  width: 70px; height: 70px; margin: 0 auto;
+  border-radius: 50%; background: var(--bg-card);
+  border: 2px solid var(--border-gold-dim);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 2rem;
+  box-shadow: 0 4px 16px rgba(0,0,0,0.4);
+}
+.opponent .opp-name {
+  font-family: var(--font-title); color: var(--accent-gold);
+  font-size: 0.7rem; margin-top: 4px;
+}
+.opponent .opp-rank {
+  font-size: 0.54rem; color: var(--text-dim); line-height:1.45;
+}
+.opp-reward{margin-top:7px;font-size:0.52rem;color:rgba(240,200,120,0.82);border-top:1px solid rgba(255,255,255,0.08);padding-top:6px;}
+.opponent.locked { pointer-events: none; opacity: 0.35; filter: grayscale(0.5); }
+
+/* 战斗界面 */
+.battle-overlay {
+  position: fixed; inset: 0; z-index: 200;
+  background: radial-gradient(circle at 50% 50%, rgba(90,48,12,0.82), rgba(0,0,0,0.88) 68%);
+  display: flex; align-items: center; justify-content: center;
+  opacity: 0; pointer-events: none; transition: opacity 0.3s;
+}
+.battle-overlay.active { opacity: 1; pointer-events: all; }
+.battle-stage {
+  background: linear-gradient(180deg, rgba(38,27,12,0.96), rgba(8,6,3,0.98));
+  border: 1px solid rgba(240,180,80,0.4); border-radius: 10px;
+  padding: 22px 26px; max-width: 680px; width: 92%;
+  box-shadow: 0 24px 70px rgba(0,0,0,0.72), 0 0 28px rgba(240,180,40,0.18), inset 0 1px 0 rgba(255,255,255,0.08);
+  text-align: center;
+}
+.battle-title{font-family:var(--font-title);font-size:1rem;color:var(--accent-gold);letter-spacing:3px;margin-bottom:14px;text-shadow:0 0 14px rgba(240,180,40,0.34);}
+.duel-row{display:grid;grid-template-columns:1fr auto 1fr;gap:14px;align-items:center;margin-bottom:16px;}
+.duel-fighter{padding:12px;border:1px solid rgba(255,255,255,0.1);border-radius:8px;background:rgba(0,0,0,0.22);}
+.duel-avatar{font-size:2rem;margin-bottom:4px;}
+.duel-name{font-family:var(--font-title);font-size:0.72rem;color:rgba(255,230,180,0.9);letter-spacing:1px;}
+.duel-vs{font-family:Impact,'Arial Black',sans-serif;font-size:2.2rem;color:#ff4a2f;-webkit-text-stroke:1px #ffd36b;text-shadow:0 0 18px rgba(255,80,40,0.6);}
+.battle-stage .b-header {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: 16px;
+}
+.battle-stage .b-hp-bar {
+  flex: 1; height: 10px; background: #2a1a1a;
+  border-radius: 5px; overflow: hidden; margin: 0 10px;
+}
+.battle-stage .b-hp-fill {
+  height: 100%; border-radius: 5px; transition: width 0.4s;
+}
+.battle-stage .b-question {
+  color: var(--text-primary); font-size: 0.9rem;
+  margin: 16px 0; line-height: 1.6; min-height: 50px;
+}
+.battle-stage .b-timer {
+  display:inline-flex;align-items:center;justify-content:center;
+  width:64px;height:64px;border-radius:50%;
+  font-size: 1.5rem; color: var(--accent-gold);
+  font-family: var(--font-title); margin-bottom: 12px;
+  border:1px solid rgba(240,180,80,0.32);background:rgba(0,0,0,0.24);
+  box-shadow:0 0 18px rgba(240,180,40,0.16);
+}
+.battle-stage .b-options { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 12px 0; }
+.battle-stage .b-option {
+  padding: 10px; border: 1px solid var(--border-gold-dim);
+  border-radius: 8px; background: rgba(20,20,40,0.8);
+  color: var(--text-primary); cursor: pointer; font-size: 0.72rem;
+  transition: all 0.2s;
+}
+.battle-stage .b-option:hover {
+  border-color: var(--accent-gold); background: rgba(40,40,60,0.9);
+}
+.battle-stage .b-option.correct { border-color: #4ec840; background: rgba(20,60,20,0.8); }
+.battle-stage .b-option.wrong { border-color: #c84040; background: rgba(60,20,20,0.8); }
+
+/* 连胜 */
+.streak-badge {
+  display: inline-block; padding: 4px 12px;
+  background: linear-gradient(135deg, #c84020, #f08030);
+  border-radius: 10px; color: #fff; font-size: 0.65rem;
+  animation: streakPulse 0.5s ease-in-out infinite alternate;
+}
+@keyframes streakPulse {
+  0% { transform: scale(1); }
+  100% { transform: scale(1.08); }
+}
+
+/* 战绩板 */
+.record-board {
+  position: absolute; bottom: 6%; right: 5%; z-index: 10; width: 210px;
+}
+.arena-tip{position:absolute;left:5%;bottom:7%;z-index:10;width:250px;}
+@media(max-width:768px){.opponent{position:relative!important;left:auto!important;top:auto!important;margin:10px auto}.arena-floor{display:none}.battle-stage{padding:18px 14px}.duel-row{grid-template-columns:1fr}.duel-vs{font-size:1.4rem}.battle-stage .b-options{grid-template-columns:1fr}.arena-tip,.record-board{display:none}}
+</style>
+</head>
+<body class="scene-fade-in">
+
+<div class="scene" id="scene">
+  <!-- 背景装饰 -->
+  <div class="scene-bg">
+    <div class="torch" style="left:10%;top:10%;"></div>
+    <div class="torch" style="right:10%;top:10%;"></div>
+    <div class="torch" style="left:8%;top:55%;"></div>
+    <div class="torch" style="right:8%;top:55%;"></div>
+    <div class="arch" style="left:18%;top:8%;"></div>
+    <div class="arch" style="right:18%;top:8%;"></div>
+    <span style="position:absolute;left:15%;top:5%;font-size:2rem;pointer-events:none;z-index:2;">🏛️</span>
+    <span style="position:absolute;right:15%;top:5%;font-size:2rem;pointer-events:none;z-index:2;">🏛️</span>
+    <div class="arena-floor"></div>
+  </div>
+
+  <!-- 横幅 -->
+  <div class="scene-banner" style="top:3%;left:50%;transform:translateX(-50%);">
+    <div class="banner-text">竞 技 场</div>
+    <div class="banner-sub">古罗马斗场 · 用知识的力量击败对手</div>
+    <div class="banner-line"></div>
+  </div>
+
+  <!-- 3个对手 -->
+  <div class="opponent" style="left:30%;top:38%;" onclick="startBattle('bronze')">
+    <div class="opp-avatar">🥉</div>
+    <div class="opp-name">青铜守卫</div>
+    <div class="opp-rank">难度：简单 · 基础编程题</div>
+    <div class="opp-reward">奖励：60 EXP · 20 金币</div>
+  </div>
+  <div class="opponent" style="left:48%;top:32%;" onclick="startBattle('silver')">
+    <div class="opp-avatar">🥈</div>
+    <div class="opp-name">白银骑士</div>
+    <div class="opp-rank">难度：中等 · 算法基础题</div>
+    <div class="opp-reward">奖励：120 EXP · 40 金币</div>
+  </div>
+  <div class="opponent locked" style="left:66%;top:38%;">
+    <div class="opp-avatar">🥇</div>
+    <div class="opp-name">黄金斗士</div>
+    <div class="opp-rank">🔒 Lv.10 解锁</div>
+    <div class="opp-reward">奖励：稀有称号</div>
+  </div>
+
+  <div class="stone-panel arena-tip">
+    <h3>🏟️ 竞技规则</h3>
+    <div style="font-size:0.62rem;color:var(--text-dim);line-height:1.8;">
+      <div>答对：攻击对手并恢复少量生命</div>
+      <div>答错：受到反击，连击清零</div>
+      <div>倒计时结束：视为失误</div>
+    </div>
+  </div>
+
+  <!-- 战绩板 -->
+  <div class="stone-panel record-board">
+    <h3>⚔️ 战斗记录</h3>
+    <div style="font-size:0.62rem;color:var(--text-dim);line-height:1.8;">
+      <div>🥉 青铜守卫 — 已击败 3 次</div>
+      <div>🥈 白银骑士 — 已击败 1 次</div>
+      <div>🥇 黄金斗士 — 未解锁</div>
+      <div style="margin-top:6px;color:var(--accent-gold);">最高连胜：<span id="maxStreak">5</span> 🔥</div>
+    </div>
+  </div>
+
+  <a href="index.html" class="exit-portal back-to-map">🚪 返回世界地图</a>
+</div>
+
+<!-- 战斗界面 -->
+<div class="battle-overlay" id="battleOverlay">
+  <div class="battle-stage">
+    <div class="battle-title">竞技对决</div>
+    <div class="duel-row">
+      <div class="duel-fighter">
+        <div class="duel-avatar">👤</div>
+        <div class="duel-name">你</div>
+        <div class="b-header">
+          <div class="b-hp-bar"><div class="b-hp-fill" id="playerHP" style="width:100%;background:linear-gradient(90deg,#40c840,#80f060);"></div></div>
+          <span style="font-size:0.65rem;color:#fff;" id="playerHPLabel">100%</span>
+        </div>
+      </div>
+      <div class="duel-vs">VS</div>
+      <div class="duel-fighter">
+        <div class="duel-avatar" id="enemyAvatar">🥉</div>
+        <div class="duel-name" id="enemyName">青铜守卫</div>
+        <div class="b-header">
+          <div class="b-hp-bar"><div class="b-hp-fill" id="enemyHP" style="width:100%;background:linear-gradient(90deg,#c84040,#f06040);"></div></div>
+          <span style="font-size:0.65rem;color:#fff;" id="enemyHPLabel">100%</span>
+        </div>
+      </div>
+    </div>
+    <div id="streakDisplay"></div>
+    <div class="b-timer" id="bTimer">30</div>
+    <div class="b-question" id="bQuestion">准备迎战...</div>
+    <div class="b-options" id="bOptions"></div>
+    <button class="dlg-btn cancel" style="margin-top:12px;" onclick="fleeBattle()">🏃 撤退</button>
+  </div>
+</div>
+
+<div class="scene-toast" id="game-toast"></div>
+
+<script src="../js/game-core.js"></script>
+<script>
+const quizData = {
+  bronze: [
+    { q:'Java中，int类型的默认值是多少？', opts:['0','null','undefined','-1'], ans:0 },
+    { q:'以下哪个是有效的Java变量名？', opts:['2var','_count','class','float'], ans:1 },
+    { q:'System.out.println() 的作用是？', opts:['读取输入','输出到控制台','创建文件','结束程序'], ans:1 },
+    { q:'Java中"=="比较两个对象时，比较的是什么？', opts:['内容','引用地址','长度','类型'], ans:1 },
+    { q:'哪个关键字用于创建对象实例？', opts:['new','create','instance','make'], ans:0 },
+    { q:'数组索引从哪个数字开始？', opts:['1','-1','0','任意'], ans:2 },
+    { q:'public static void main 中void的含义是？', opts:['空类型','无返回值','无效方法','以上都对'], ans:1 },
+    { q:'哪种循环至少执行一次？', opts:['for','while','do-while','增强for'], ans:2 },
+  ],
+  silver: [
+    { q:'二分查找的前提条件是什么？', opts:['数据有序','数据无序','数据量大','使用链表'], ans:0 },
+    { q:'快速排序的平均时间复杂度是？', opts:['O(n)','O(n log n)','O(n²)','O(log n)'], ans:1 },
+    { q:'栈的特点是？', opts:['FIFO','LIFO','随机访问','双向访问'], ans:1 },
+    { q:'HashMap的get操作时间复杂度是？', opts:['O(1)','O(n)','O(log n)','O(n²)'], ans:0 },
+    { q:'哪种数据结构最适合实现递归？', opts:['队列','栈','数组','链表'], ans:1 },
+    { q:'深度优先搜索通常使用什么数据结构？', opts:['队列','栈或递归','数组','哈希表'], ans:1 },
+    { q:'动态规划的核心思想是？', opts:['分治','贪心','最优子结构+重叠子问题','回溯'], ans:2 },
+    { q:'哪个排序算法是稳定的？', opts:['快速排序','堆排序','归并排序','选择排序'], ans:2 },
+  ]
+};
+
+let battleState = { active:false, level:'', queued:[], idx:0, timer:null, timeLeft:30, playerHP:100, enemyHP:100, streak:0 };
+
+function shuffle(a) { for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];} return a; }
+
+function startBattle(level) {
+  battleState = { active:true, level, queued:shuffle([...quizData[level]]), idx:0, timer:null, timeLeft:30, playerHP:100, enemyHP:100, streak:0 };
+  document.getElementById('battleOverlay').classList.add('active');
+  document.getElementById('enemyAvatar').textContent = level==='bronze'?'🥉':'🥈';
+  document.getElementById('enemyName').textContent = level==='bronze'?'青铜守卫':'白银骑士';
+  updateHPBars();
+  showQuestion();
+}
+
+function showQuestion() {
+  if (battleState.idx >= battleState.queued.length) {
+    winBattle(); return;
+  }
+  const q = battleState.queued[battleState.idx];
+  document.getElementById('bQuestion').textContent = q.q;
+  const optsDiv = document.getElementById('bOptions');
+  optsDiv.innerHTML = '';
+  q.opts.forEach((opt, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'b-option';
+    btn.textContent = String.fromCharCode(65+i) + '. ' + opt;
+    btn.onclick = () => answerQuestion(i, q.ans);
+    optsDiv.appendChild(btn);
+  });
+  resetTimer();
+}
+
+function resetTimer() {
+  clearInterval(battleState.timer);
+  battleState.timeLeft = 30;
+  document.getElementById('bTimer').textContent = '30';
+  battleState.timer = setInterval(() => {
+    battleState.timeLeft--;
+    document.getElementById('bTimer').textContent = battleState.timeLeft;
+    if (battleState.timeLeft <= 5) document.getElementById('bTimer').style.color = '#f04040';
+    if (battleState.timeLeft <= 0) { clearInterval(battleState.timer); timeoutAnswer(); }
+  }, 1000);
+}
+
+function answerQuestion(chosen, correct) {
+  clearInterval(battleState.timer);
+  const btns = document.querySelectorAll('.b-option');
+  btns.forEach((b,i) => { b.style.pointerEvents = 'none'; if(i===correct) b.classList.add('correct'); if(i===chosen && i!==correct) b.classList.add('wrong'); });
+  if (chosen === correct) {
+    battleState.enemyHP -= 25;
+    battleState.streak++;
+    battleState.playerHP = Math.min(100, battleState.playerHP + 5);
+    GameState.showToast('✅ 回答正确！连击x' + battleState.streak);
+  } else {
+    battleState.playerHP -= 20;
+    battleState.streak = 0;
+    GameState.showToast('❌ 回答错误！');
+  }
+  updateHPBars();
+  if (battleState.playerHP <= 0) { setTimeout(loseBattle, 600); return; }
+  if (battleState.enemyHP <= 0) { setTimeout(winBattle, 600); return; }
+  battleState.idx++;
+  setTimeout(showQuestion, 800);
+}
+
+function timeoutAnswer() {
+  battleState.playerHP -= 15;
+  battleState.streak = 0;
+  GameState.showToast('⏰ 时间到！');
+  updateHPBars();
+  if (battleState.playerHP <= 0) { setTimeout(loseBattle, 400); return; }
+  battleState.idx++;
+  setTimeout(showQuestion, 600);
+}
+
+function updateHPBars() {
+  document.getElementById('playerHP').style.width = battleState.playerHP + '%';
+  document.getElementById('playerHPLabel').textContent = Math.max(0,battleState.playerHP) + '%';
+  document.getElementById('enemyHP').style.width = battleState.enemyHP + '%';
+  document.getElementById('enemyHPLabel').textContent = Math.max(0,battleState.enemyHP) + '%';
+  if (battleState.streak >= 3) {
+    document.getElementById('streakDisplay').innerHTML = '<span class="streak-badge">🔥 ' + battleState.streak + ' 连击!</span>';
+  } else {
+    document.getElementById('streakDisplay').innerHTML = '';
+  }
+}
+
+function winBattle() {
+  clearInterval(battleState.timer);
+  const exp = battleState.level==='bronze'?60:120;
+  const coins = battleState.level==='bronze'?20:40;
+  GameState.addExp(exp);
+  GameState.addCoins(coins);
+  GameState.showToast('🏆 胜利！+' + exp + ' EXP +' + coins + ' 金币');
+  endBattle();
+}
+
+function loseBattle() {
+  clearInterval(battleState.timer);
+  GameState.showToast('💀 战斗失败！下次加油！');
+  endBattle();
+}
+
+function fleeBattle() {
+  clearInterval(battleState.timer);
+  GameState.showToast('🏃 你逃离了战场');
+  endBattle();
+}
+
+function endBattle() {
+  document.getElementById('battleOverlay').classList.remove('active');
+  battleState.active = false;
+}
+
+document.getElementById('battleOverlay').addEventListener('click', function(e) {
+  if (e.target === this && battleState.active) fleeBattle();
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,14 @@
+[
+  {"id":1,"username":"冒险者","level":12,"exp":3600,"boss_defeated":8,"title":"青铜修士"},
+  {"id":2,"username":"代码骑士","level":10,"exp":2800,"boss_defeated":6,"title":"青铜修士"},
+  {"id":3,"username":"算法大师","level":15,"exp":5200,"boss_defeated":12,"title":"白银贤者"},
+  {"id":4,"username":"Java忍者","level":8,"exp":1900,"boss_defeated":4,"title":"见习学徒"},
+  {"id":5,"username":"Bug猎人","level":11,"exp":3100,"boss_defeated":7,"title":"青铜修士"},
+  {"id":6,"username":"Spring侠客","level":9,"exp":2200,"boss_defeated":5,"title":"青铜修士"},
+  {"id":7,"username":"前端魔法师","level":7,"exp":1500,"boss_defeated":3,"title":"见习学徒"},
+  {"id":8,"username":"数据幽灵","level":13,"exp":4200,"boss_defeated":10,"title":"白银贤者"},
+  {"id":9,"username":"并发斗士","level":14,"exp":4800,"boss_defeated":11,"title":"白银贤者"},
+  {"id":10,"username":"架构师","level":18,"exp":8000,"boss_defeated":18,"title":"黄金宗师"},
+  {"id":11,"username":"全栈勇者","level":16,"exp":6200,"boss_defeated":14,"title":"黄金宗师"},
+  {"id":12,"username":"函数式隐者","level":6,"exp":1100,"boss_defeated":2,"title":"见习学徒"}
+]

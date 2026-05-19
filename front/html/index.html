@@ -1,0 +1,866 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>幻想学院 · 世界地图</title>
+<link rel="stylesheet" href="../css/game-style.css">
+<link rel="stylesheet" href="../css/game-scene.css">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+html, body {
+  margin: 0; padding: 0;
+  width: 100%; height: 100%;
+  overflow: hidden;
+  background: #0a0a0f;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* HUD bar */
+.game-hud {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 5px 14px;
+  background: linear-gradient(180deg, rgba(10,10,18,0.95), rgba(10,10,18,0.7) 80%, transparent);
+  gap: 8px; flex-wrap: wrap;
+}
+.game-hud .logo {
+  font-family: var(--font-title);
+  font-size: 0.95rem; color: var(--accent-gold);
+  text-shadow: 0 0 8px var(--accent-gold-glow);
+  letter-spacing: 2px;
+}
+.hud-stats {
+  display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+}
+.hud-stat {
+  display: flex; align-items: center; gap: 3px;
+  font-size: 0.7rem; color: var(--text-secondary);
+}
+.hud-stat .val { color: var(--accent-gold); font-weight: bold; }
+
+.hud-exp {
+  width: 90px; height: 5px;
+  background: rgba(0,0,0,0.5); border-radius: 3px; overflow: hidden;
+  border: 1px solid var(--border-gold-dim);
+}
+.hud-exp .f {
+  height: 100%; border-radius: 3px;
+  background: linear-gradient(90deg, var(--border-gold-dim), var(--accent-gold));
+  transition: width 0.8s;
+}
+.hud-btns { display: flex; gap: 5px; }
+.hud-btns .hb {
+  padding: 3px 10px; font-size: 0.55rem;
+  border: 1px solid var(--border-gold-dim); border-radius: 10px;
+  background: rgba(18,18,42,0.7); color: var(--text-secondary);
+  cursor: pointer; text-decoration: none; font-family: var(--font-body);
+  transition: all 0.3s;
+}
+.hud-btns .hb:hover { border-color: var(--accent-gold); color: var(--accent-gold); }
+
+/* Map container */
+.map-world {
+  position: fixed; top: 0; left: 0;
+  width: 100%; height: 100%;
+  z-index: 1;
+}
+.map-layer {
+  position: absolute;
+  transform-origin: 0 0;
+}
+.map-layer img {
+  display: block;
+  max-width: none;
+}
+
+/* Player canvas — sits above map, below UI */
+#playerCanvas {
+  position: fixed; top: 0; left: 0;
+  width: 100%; height: 100%;
+  z-index: 5;
+  pointer-events: none;
+}
+
+/* Interact hint */
+.interact-hint {
+  position: fixed; z-index: 80;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.2s;
+  font-family: var(--font-game);
+  font-size: 0.58rem;
+  color: var(--accent-gold);
+  text-shadow: 0 0 8px var(--accent-gold-glow);
+  text-align: center;
+  transform: translate(-50%, -100%);
+  white-space: nowrap;
+}
+.interact-hint.show { opacity: 1; }
+.interact-hint .key-hint {
+  display: inline-block;
+  background: rgba(10,10,18,0.9);
+  border: 1px solid var(--accent-gold);
+  border-radius: 4px;
+  padding: 2px 7px;
+  margin: 0 2px;
+}
+
+/* Hotspot */
+.map-spot {
+  position: absolute;
+  z-index: 10;
+  cursor: pointer;
+  transform: translate(-50%, -50%);
+  transition: transform 0.2s;
+}
+.map-spot:hover { transform: translate(-50%, -50%) scale(1.2); z-index: 20; }
+
+.spot-marker {
+  width: 28px; height: 28px; position: relative;
+  display: flex; align-items: center; justify-content: center;
+}
+.spot-ring {
+  position: absolute; inset: 2px; border-radius: 50%;
+  border: 2px solid rgba(240,200,80,0.45);
+  animation: spotPulse 2s ease-in-out infinite;
+}
+.spot-ring.r2 {
+  inset: 22%; border-color: rgba(240,200,80,0.7);
+  animation-delay: 0.6s;
+}
+@keyframes spotPulse {
+  0%,100% { transform: scale(1); opacity: 0.6; }
+  50% { transform: scale(1.8); opacity: 0.1; }
+}
+.map-spot:hover .spot-ring { border-color: #f0c850; animation-duration: 0.8s; }
+.map-spot:hover .spot-ring.r2 { border-color: #f0c850; }
+
+.spot-icon {
+  position: relative; z-index: 2; font-size: 0.85rem;
+  filter: drop-shadow(0 0 4px rgba(240,200,80,0.6));
+}
+
+.spot-label {
+  position: absolute; top: 30px; left: 50%; transform: translateX(-50%);
+  background: rgba(18,18,42,0.95); border: 1px solid var(--accent-gold);
+  border-radius: 10px; padding: 2px 10px;
+  font-size: 0.52rem; font-family: var(--font-game);
+  color: var(--accent-gold); white-space: nowrap;
+  opacity: 0; transition: opacity 0.25s;
+  box-shadow: 0 0 12px rgba(0,0,0,0.6);
+}
+.map-spot:hover .spot-label, .map-spot.near .spot-label { opacity: 1; }
+
+/* Tooltip */
+.info-tip {
+  position: fixed; z-index: 90;
+  min-width: 160px; max-width: 210px;
+  background: rgba(10,10,22,0.96); border: 1px solid var(--accent-gold);
+  border-radius: 8px; padding: 10px 14px;
+  box-shadow: 0 0 20px rgba(0,0,0,0.6), 0 0 10px var(--accent-gold-glow);
+  pointer-events: none; opacity: 0; transform: translateY(4px);
+  transition: opacity 0.2s, transform 0.2s;
+}
+.info-tip.show { opacity: 1; transform: translateY(0); }
+.info-tip .tt-icon { font-size: 1.3rem; margin-bottom: 2px; }
+.info-tip .tt-name {
+  font-family: var(--font-title); color: var(--accent-gold);
+  font-size: 0.78rem; margin-bottom: 2px;
+}
+.info-tip .tt-desc { color: var(--text-secondary); font-size: 0.62rem; line-height: 1.4; }
+.info-tip .tt-lv { font-size: 0.55rem; color: var(--text-dim); margin-top: 3px; }
+
+/* Dialogue */
+.dlg-overlay {
+  position: fixed; bottom: 0; left: 0; right: 0; z-index: 200;
+  opacity: 0; pointer-events: none; transition: opacity 0.3s;
+}
+.dlg-overlay.active { opacity: 1; pointer-events: all; }
+
+.dlg-box {
+  max-width: 750px; margin: 0 auto 18px;
+  background: linear-gradient(180deg, rgba(14,14,36,0.98), rgba(8,8,16,0.99));
+  border: 2px solid var(--accent-gold); border-radius: 14px;
+  padding: 18px 24px;
+  box-shadow: 0 -2px 30px rgba(0,0,0,0.7), 0 0 18px var(--accent-gold-glow);
+  position: relative;
+}
+.dlg-box::before {
+  content: ''; position: absolute; inset: 3px;
+  border: 1px solid rgba(240,200,80,0.18); border-radius: 11px;
+  pointer-events: none;
+}
+
+.dlg-portrait {
+  position: absolute; top: -44px; left: 16px;
+  width: 52px; height: 52px; border-radius: 50%;
+  background: var(--bg-card); border: 2px solid var(--accent-gold);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 1.6rem; box-shadow: var(--shadow-glow-gold);
+}
+
+.dlg-content { padding-left: 50px; }
+.dlg-speaker {
+  font-family: var(--font-title); color: var(--accent-gold);
+  font-size: 0.9rem; margin-bottom: 4px; letter-spacing: 1px;
+}
+.dlg-text { color: var(--text-primary); font-size: 0.85rem; line-height: 1.7; min-height: 24px; }
+.dlg-actions { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+.dlg-hint {
+  text-align: right; font-size: 0.55rem; color: var(--text-dim); margin-top: 8px;
+}
+
+/* Buttons in dialogue */
+.dlg-btn {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 7px 18px;
+  background: linear-gradient(180deg, var(--bg-card), var(--bg-card-hover));
+  border: 1px solid var(--accent-gold); border-radius: 6px;
+  color: var(--accent-gold); font-family: var(--font-game); font-size: 0.6rem;
+  cursor: pointer; transition: all 0.3s;
+  text-shadow: 0 0 6px var(--accent-gold-glow);
+}
+.dlg-btn:hover { background: var(--accent-gold); color: #000; text-shadow: none; }
+.dlg-btn.go { border-color: var(--accent-emerald); color: var(--accent-emerald); }
+.dlg-btn.go:hover { background: var(--accent-emerald); color: #000; }
+.dlg-btn.cancel { border-color: var(--text-dim); color: var(--text-dim); text-shadow: none; }
+.dlg-btn.cancel:hover { border-color: var(--text-secondary); color: var(--text-secondary); }
+
+/* Transition overlay */
+.fade-overlay {
+  position: fixed; inset: 0; z-index: 9999;
+  background: #000; opacity: 0; pointer-events: none;
+  transition: opacity 0.4s ease;
+}
+.fade-overlay.on { opacity: 1; pointer-events: all; }
+
+/* Toast */
+.toast {
+  position: fixed; top: 50px; left: 50%; transform: translateX(-50%); z-index: 300;
+  background: rgba(14,14,36,0.95); border: 1px solid var(--accent-gold);
+  border-radius: 18px; padding: 7px 20px; color: var(--accent-gold);
+  font-size: 0.75rem; opacity: 0; transition: opacity 0.3s; pointer-events: none;
+}
+.toast.show { opacity: 1; }
+
+/* HUD bottom */
+.hud-bottom {
+  position: fixed; bottom: 12px; right: 12px; z-index: 100;
+  background: rgba(10,10,18,0.85); border: 1px solid var(--border-gold-dim);
+  border-radius: 8px; padding: 6px 10px; font-size: 0.5rem; color: var(--text-dim);
+  backdrop-filter: blur(4px);
+}
+.hud-bottom .k {
+  display: inline-block; background: var(--bg-card);
+  border: 1px solid var(--border-gold-dim); border-radius: 3px;
+  padding: 1px 4px; margin: 0 1px; color: var(--accent-gold);
+  font-family: var(--font-game); font-size: 0.45rem;
+}
+
+@media (max-width: 768px) {
+  .game-hud .logo { font-size: 0.75rem; }
+  .hud-stat { font-size: 0.6rem; }
+  .spot-marker { width: 22px; height: 22px; }
+  .spot-icon { font-size: 0.68rem; }
+}
+</style>
+</head>
+<body>
+
+<!-- HUD -->
+<div class="game-hud">
+  <div class="logo">✦ 幻想学院</div>
+  <div class="hud-stats">
+    <span class="hud-stat">👤 <span class="val" data-stat="name">冒险者</span></span>
+    <span class="hud-stat">⚡ Lv.<span class="val" data-stat="level">1</span></span>
+    <div class="hud-exp"><div class="f" data-stat="expPercent" style="width:0%;"></div></div>
+    <span class="hud-stat">🪙 <span class="val" data-stat="coins">50</span></span>
+    <span class="hud-stat">💎 <span class="val" data-stat="gems">5</span></span>
+  </div>
+  <div class="hud-btns">
+    <a href="profile.html" class="hb">📜 角色</a>
+    <a href="achievements.html" class="hb">🎖️ 成就</a>
+    <a href="leaderboard.html" class="hb">🏅 排行</a>
+  </div>
+</div>
+
+<!-- Map -->
+<div class="map-world" id="mapWorld">
+  <div class="map-layer" id="mapLayer">
+    <img id="mapImage" src="../assets/new_map.png" alt="幻想学院地图"
+         onerror="this.style.display='none';document.getElementById('fallbackBg').style.display='block';">
+    <div id="fallbackBg" style="display:none;position:absolute;inset:0;
+      background:radial-gradient(ellipse at 30% 40%,#1a3a1a 0%,transparent 50%),
+      radial-gradient(ellipse at 70% 20%,#0a2a3a 0%,transparent 45%),
+      radial-gradient(ellipse at 50% 60%,#1a2a1a 0%,transparent 55%),#0a0f0a;"></div>
+    <div id="spotsContainer"></div>
+  </div>
+</div>
+
+<!-- Player character canvas -->
+<canvas id="playerCanvas"></canvas>
+
+<!-- Interact hint -->
+<div class="interact-hint" id="interactHint">
+  <span class="key-hint">E</span> 交互
+</div>
+
+<!-- Tooltip -->
+<div class="info-tip" id="infoTip"></div>
+
+<!-- Dialogue -->
+<div class="dlg-overlay" id="dlgOverlay">
+  <div class="dlg-box">
+    <div class="dlg-portrait" id="dlgPortrait">🗺️</div>
+    <div class="dlg-content">
+      <div class="dlg-speaker" id="dlgSpeaker">系统</div>
+      <div class="dlg-text" id="dlgText"></div>
+      <div class="dlg-actions" id="dlgActions"></div>
+    </div>
+    <div class="dlg-hint">空格/点击继续 | ESC关闭</div>
+  </div>
+</div>
+
+<!-- Fade overlay -->
+<div class="fade-overlay" id="fadeOverlay"></div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<!-- HUD bottom -->
+<div class="hud-bottom">
+  <span class="k">WASD</span> 移动
+  <span class="k">E</span> 交互
+  <span class="k">ESC</span> 关闭
+</div>
+
+<script src="../js/game-core.js"></script>
+<script>
+// ============================================================
+// 热点配置
+// ============================================================
+const SPOTS = [
+  { id:'boss',     name:'Boss挑战塔',  icon:'🐉', x:57, y:12, lv:10, link:'boss-challenge.html',
+    desc:'综合实力试炼场，击败各领域守护Boss证明实力。', colR:60 },
+  { id:'plaza',    name:'中央广场',    icon:'⛲', x:50, y:42, lv:1,  link:'plaza.html',
+    desc:'冒险者的聚集之地，在这里接取任务、交流心得。', colR:65 },
+  { id:'magic',    name:'魔法学院',    icon:'🏰', x:76, y:49, lv:1,  link:'magic-academy.html',
+    desc:'从基础语法到Spring Boot，系统学习Java编程之道。', colR:65 },
+  { id:'forest',   name:'数据森林',    icon:'🌲', x:82, y:28, lv:3,  link:'data-forest.html',
+    desc:'数据结构与算法的天然修炼场，每一棵树都是一个节点。', colR:55 },
+  { id:'algo',     name:'算法塔',      icon:'🏛️', x:16, y:30, lv:5,  link:'algorithm-temple.html',
+    desc:'高塔之中蕴藏着从排序到动态规划的所有算法奥秘。', colR:55 },
+  { id:'ai',       name:'AI实验室',    icon:'🔮', x:82, y:66, lv:8,  link:'ai-lab.html',
+    desc:'AI导师Merlin驻守于此，随时解答你的编程疑惑。', colR:60 },
+  { id:'arena',    name:'竞技场',      icon:'⚔️', x:48, y:83, lv:5,  link:'arena.html',
+    desc:'与其他冒险者一较高下，磨炼战斗技巧的荣耀之地。', colR:75 },
+  { id:'library',  name:'知识图书馆',  icon:'📚', x:24, y:77, lv:1,  link:'library.html',
+    desc:'魔法书阁中翻阅知识卡牌，汲取智慧的精华。', colR:60 },
+  { id:'workshop', name:'创新工坊',    icon:'🔧', x:10, y:54, lv:3,  link:'workshop.html',
+    desc:'项目实战中心，将知识锻造成真正的项目作品。', colR:55 },
+  { id:'shop',     name:'能力商店',    icon:'🛒', x:67, y:86, lv:1,  link:'shop.html',
+    desc:'用冒险所得的金币和宝石兑换稀有道具。', colR:50 },
+  { id:'portal',   name:'异界传送阵',  icon:'🌀', x:90, y:90, lv:5,  link:'portal.html',
+    desc:'一扇通往未知世界的大门，未来的冒险等待着勇敢者。', colR:45 },
+];
+
+// ============================================================
+// DOM refs
+// ============================================================
+const mapWorld   = document.getElementById('mapWorld');
+const mapLayer   = document.getElementById('mapLayer');
+const mapImage   = document.getElementById('mapImage');
+const spotsContainer = document.getElementById('spotsContainer');
+const playerCanvas = document.getElementById('playerCanvas');
+const ctx = playerCanvas.getContext('2d');
+const infoTip       = document.getElementById('infoTip');
+const dlgOverlay    = document.getElementById('dlgOverlay');
+const dlgPortrait   = document.getElementById('dlgPortrait');
+const dlgSpeaker    = document.getElementById('dlgSpeaker');
+const dlgText       = document.getElementById('dlgText');
+const dlgActions    = document.getElementById('dlgActions');
+const fadeOverlay   = document.getElementById('fadeOverlay');
+const toast         = document.getElementById('toast');
+const interactHint  = document.getElementById('interactHint');
+
+// ============================================================
+// State
+// ============================================================
+const VISION_RATIO = 0.38;       // 视野比例：越小越放大，玩家看到的地图越少
+let imgW = 0, imgH = 0;
+let camScale = 1;
+let mapX = 0, mapY = 0;
+let dlgActive = false;
+let gameReady = false;
+let nearestSpot = null;
+
+// Player state (in map-image pixel coords)
+const player = {
+  x: 0, y: 0,
+  direction: 1,    // 1=down, 2=left, 3=right, 4=up
+  frameIdx: 0,     // index into current direction's walk frames (0=idle, 1-3=walk)
+  moving: false,
+  faceChanged: false,
+};
+const PLAYER_RADIUS = 14;
+const PLAYER_SPEED = 0.8;
+const INTERACT_BUFFER = 18;
+const ANIM_INTERVAL = 130;
+let animTimer = 0;
+let bouncePhase = 0;
+
+// Direction → frame mapping
+const DIR_FRAMES = {
+  1: { idle: 0, walk: [1, 2, 3], flip: false },  // down
+  2: { idle: 0, walk: [1, 2, 3], flip: false },  // left
+  3: { idle: 0, walk: [1, 2, 3], flip: true  },  // right
+  4: { idle: 0, walk: [1, 2, 3], flip: false },  // up
+};
+
+function getSpriteFrame(dir, idx) {
+  const mapping = DIR_FRAMES[dir];
+  if (!mapping) return 0;
+  if (idx === 0) return mapping.idle;
+  return mapping.walk[(idx - 1) % 3];
+}
+
+function shouldFlip(dir) {
+  return DIR_FRAMES[dir] ? DIR_FRAMES[dir].flip : false;
+}
+
+const keys = {};
+const sprites = [];
+let spritesLoaded = 0;
+const TOTAL_SPRITES = 18;
+
+// ============================================================
+// Sprite loading
+// ============================================================
+function loadSprites() {
+  for (let f = 0; f < TOTAL_SPRITES; f++) {
+    const img = new Image();
+    img.onload  = () => { spritesLoaded++; };
+    img.onerror = () => { spritesLoaded++; };
+    img.src = `../assets/Pet/1_${f}.png`;
+    sprites[f] = img;
+  }
+}
+
+function getCurrentSprite() {
+  const frameNum = getSpriteFrame(player.direction, player.frameIdx);
+  return sprites[frameNum] || null;
+}
+
+// ============================================================
+// Map setup
+// ============================================================
+function initMap() {
+  if (mapImage.complete && mapImage.naturalWidth > 0) {
+    setupMap();
+  } else {
+    mapImage.onload = setupMap;
+  }
+}
+
+function setupMap() {
+  imgW = mapImage.naturalWidth;
+  imgH = mapImage.naturalHeight;
+
+  const vw = window.innerWidth;
+  const vh = window.innerHeight;
+
+  const fitScale = Math.min(vw / imgW, vh / imgH);
+  // 最小缩放：地图至少是视口的1.6倍大，确保玩家需要探索
+  const minZoom = Math.max(vw / (imgW * VISION_RATIO), vh / (imgH * VISION_RATIO));
+  camScale = Math.max(minZoom, fitScale * 1.6);
+  camScale = Math.min(camScale, fitScale * 4);
+
+  mapLayer.style.width  = imgW + 'px';
+  mapLayer.style.height = imgH + 'px';
+
+  // 玩家初始位置：广场附近
+  player.x = imgW * 0.45;
+  player.y = imgH * 0.55;
+
+  updateCamera();
+  applyMapPosition();
+  createSpots();
+  resizeCanvas();
+
+  gameReady = true;
+}
+
+function applyMapPosition() {
+  mapLayer.style.transform = `translate(${mapX}px, ${mapY}px) scale(${camScale})`;
+}
+
+function resizeCanvas() {
+  playerCanvas.width  = window.innerWidth;
+  playerCanvas.height = window.innerHeight;
+}
+
+// ============================================================
+// Camera — 玩家始终在屏幕中央
+// ============================================================
+function updateCamera() {
+  const vw = window.innerWidth;
+  const vh = window.innerHeight;
+
+  // 镜头对准玩家
+  let tx = vw / 2 - player.x * camScale;
+  let ty = vh / 2 - player.y * camScale;
+
+  // 到达地图边缘时停止跟随
+  const rw = imgW * camScale;
+  const rh = imgH * camScale;
+
+  tx = Math.min(0, tx);
+  tx = Math.max(vw - rw, tx);
+  ty = Math.min(0, ty);
+  ty = Math.max(vh - rh, ty);
+
+  mapX = tx;
+  mapY = ty;
+}
+
+function playerScreenPos() {
+  return {
+    sx: player.x * camScale + mapX,
+    sy: player.y * camScale + mapY,
+  };
+}
+
+// ============================================================
+// Hotspot creation
+// ============================================================
+let spotElements = [];
+
+function createSpots() {
+  spotsContainer.innerHTML = '';
+  spotElements = [];
+  SPOTS.forEach(cfg => {
+    const el = document.createElement('div');
+    el.className = 'map-spot';
+    el.style.left = (cfg.x / 100 * imgW) + 'px';
+    el.style.top  = (cfg.y / 100 * imgH) + 'px';
+    el.innerHTML = `
+      <div class="spot-marker">
+        <div class="spot-ring"></div>
+        <div class="spot-ring r2"></div>
+        <span class="spot-icon">${cfg.icon}</span>
+      </div>
+      <div class="spot-label">${cfg.name}</div>
+    `;
+
+    el.addEventListener('mouseenter', (e) => showTip(e, cfg));
+    el.addEventListener('mouseleave', hideTip);
+    el.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (!dlgActive) onSpotClick(cfg);
+    });
+
+    spotsContainer.appendChild(el);
+    spotElements.push({ el, cfg });
+  });
+}
+
+// ============================================================
+// Proximity & collision
+// ============================================================
+function spotPos(cfg) {
+  return { sx: cfg.x / 100 * imgW, sy: cfg.y / 100 * imgH };
+}
+
+function collidesWithBuilding(px, py, excludeId) {
+  for (const cfg of SPOTS) {
+    if (cfg.id === excludeId) continue;
+    const { sx, sy } = spotPos(cfg);
+    const dx = px - sx;
+    const dy = py - sy;
+    const dist = Math.sqrt(dx * dx + dy * dy);
+    if (dist < (cfg.colR || 60)) return true;
+  }
+  return false;
+}
+
+function checkInteraction() {
+  if (dlgActive) {
+    interactHint.classList.remove('show');
+    nearestSpot = null;
+    return;
+  }
+
+  let closest = null;
+  let closestDist = Infinity;
+
+  SPOTS.forEach(cfg => {
+    const { sx, sy } = spotPos(cfg);
+    const dx = player.x - sx;
+    const dy = player.y - sy;
+    const dist = Math.sqrt(dx * dx + dy * dy);
+    const range = (cfg.colR || 60) + INTERACT_BUFFER;
+
+    if (dist < range && dist < closestDist) {
+      closestDist = dist;
+      closest = cfg;
+    }
+  });
+
+  spotElements.forEach(({ el, cfg }) => {
+    el.classList.toggle('near', closest && cfg.id === closest.id);
+  });
+
+  nearestSpot = closest;
+
+  if (closest) {
+    const { sx, sy } = playerScreenPos();
+    interactHint.style.left = sx + 'px';
+    interactHint.style.top  = (sy - 70) + 'px';
+    interactHint.classList.add('show');
+  } else {
+    interactHint.classList.remove('show');
+  }
+}
+
+function interact() {
+  if (!nearestSpot || dlgActive) return;
+  onSpotClick(nearestSpot);
+}
+
+// ============================================================
+// Tooltip
+// ============================================================
+function showTip(e, cfg) {
+  infoTip.innerHTML = `
+    <div class="tt-icon">${cfg.icon}</div>
+    <div class="tt-name">${cfg.name}</div>
+    <div class="tt-desc">${cfg.desc}</div>
+    <div class="tt-lv">推荐等级：Lv.${cfg.lv}</div>
+  `;
+  infoTip.style.left = Math.min(e.clientX + 18, window.innerWidth - 230) + 'px';
+  infoTip.style.top  = Math.min(e.clientY - 50, window.innerHeight - 130) + 'px';
+  infoTip.classList.add('show');
+}
+function hideTip() { infoTip.classList.remove('show'); }
+
+// ============================================================
+// Dialogue
+// ============================================================
+function onSpotClick(cfg) {
+  dlgActive = true;
+  dlgPortrait.textContent = cfg.icon;
+  dlgSpeaker.textContent = cfg.npc ? cfg.name : cfg.name + ' 守卫';
+  dlgText.textContent = cfg.npc
+    ? `欢迎来到【${cfg.name}】！这里是冒险者们的聚集地，也是你探索幻想学院的起点。`
+    : `你发现了【${cfg.name}】。要进入探索吗？`;
+  dlgActions.innerHTML = '';
+
+  if (cfg.npc) {
+    const closeBtn = document.createElement('button');
+    closeBtn.className = 'dlg-btn';
+    closeBtn.textContent = '👋 继续探索';
+    closeBtn.onclick = (e) => {
+      e.stopPropagation();
+      closeDlg();
+    };
+    dlgActions.appendChild(closeBtn);
+  } else {
+    const goBtn = document.createElement('button');
+    goBtn.className = 'dlg-btn go';
+    goBtn.textContent = `🚪 进入 ${cfg.name}`;
+    goBtn.onclick = (e) => {
+      e.stopPropagation();
+      closeDlg();
+      goTo(cfg.link);
+    };
+
+    const cancelBtn = document.createElement('button');
+    cancelBtn.className = 'dlg-btn cancel';
+    cancelBtn.textContent = '↩ 再看看';
+    cancelBtn.onclick = (e) => {
+      e.stopPropagation();
+      closeDlg();
+    };
+
+    dlgActions.appendChild(goBtn);
+    dlgActions.appendChild(cancelBtn);
+  }
+
+  dlgOverlay.classList.add('active');
+  dlgOverlay.onclick = (e) => {
+    if (e.target === dlgOverlay) closeDlg();
+  };
+}
+
+function closeDlg() {
+  dlgActive = false;
+  dlgOverlay.classList.remove('active');
+  dlgOverlay.onclick = null;
+}
+
+// ============================================================
+// Navigation
+// ============================================================
+function goTo(url) {
+  fadeOverlay.classList.add('on');
+  setTimeout(() => { window.location.href = url; }, 350);
+}
+
+// ============================================================
+// Toast
+// ============================================================
+function showToast(msg) {
+  toast.textContent = msg;
+  toast.classList.add('show');
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => toast.classList.remove('show'), 2400);
+}
+
+// ============================================================
+// Game loop
+// ============================================================
+let lastTime = performance.now();
+
+function gameLoop(now) {
+  requestAnimationFrame(gameLoop);
+
+  if (!gameReady) return;
+
+  const dt = Math.min(now - lastTime, 50);
+  lastTime = now;
+
+  // --- Input ---
+  let dx = 0, dy = 0;
+  let newDir = player.direction;
+
+  if (keys.w || keys.arrowup)    { dy = -1; newDir = 4; }
+  if (keys.s || keys.arrowdown)  { dy =  1; newDir = 1; }
+  if (keys.a || keys.arrowleft)  { dx = -1; newDir = 2; }
+  if (keys.d || keys.arrowright) { dx =  1; newDir = 3; }
+
+  player.moving = dx !== 0 || dy !== 0;
+
+  if (player.moving && newDir !== player.direction) {
+    player.direction = newDir;
+    player.frameIdx = 1;
+    animTimer = 0;
+    player.faceChanged = true;
+  }
+
+  if (player.moving) {
+    if (dx !== 0 && dy !== 0) { dx *= 0.707; dy *= 0.707; }
+
+    const nx = Math.max(PLAYER_RADIUS, Math.min(imgW - PLAYER_RADIUS, player.x + dx * PLAYER_SPEED));
+    if (!collidesWithBuilding(nx, player.y, null)) player.x = nx;
+
+    const ny = Math.max(PLAYER_RADIUS, Math.min(imgH - PLAYER_RADIUS, player.y + dy * PLAYER_SPEED));
+    if (!collidesWithBuilding(player.x, ny, null)) player.y = ny;
+
+    animTimer += dt;
+    if (animTimer >= ANIM_INTERVAL) {
+      animTimer -= ANIM_INTERVAL;
+      player.frameIdx = (player.frameIdx % 3) + 1;
+      player.faceChanged = false;
+    }
+    bouncePhase += dt * 0.008;
+  } else {
+    player.frameIdx = 0;
+    animTimer = 0;
+    bouncePhase = 0;
+    player.faceChanged = false;
+  }
+
+  updateCamera();
+  applyMapPosition();
+  checkInteraction();
+  renderPlayer();
+}
+
+function renderPlayer() {
+  ctx.clearRect(0, 0, playerCanvas.width, playerCanvas.height);
+
+  const sprite = getCurrentSprite();
+  const { sx, sy } = playerScreenPos();
+  let bounceY = player.moving ? Math.sin(bouncePhase) * 3 : 0;
+
+  if (sprite && sprite.complete && sprite.naturalWidth > 0) {
+    const charW = 40;
+    const charH = charW * (sprite.naturalHeight / sprite.naturalWidth);
+    const dx = sx - charW / 2;
+    const dy = sy - charH + 8 + bounceY;
+    const flip = shouldFlip(player.direction);
+    ctx.imageSmoothingEnabled = true;
+    if (flip) {
+      ctx.save();
+      ctx.translate(sx, 0);
+      ctx.scale(-1, 1);
+      ctx.drawImage(sprite, -charW / 2, dy, charW, charH);
+      ctx.restore();
+    } else {
+      ctx.drawImage(sprite, dx, dy, charW, charH);
+    }
+  } else {
+    const arrows = { 1: '↓', 2: '←', 3: '→', 4: '↑' };
+    ctx.font = '28px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#fff';
+    ctx.fillText(arrows[player.direction] || '●', sx, sy + bounceY);
+  }
+}
+
+// ============================================================
+// Input handling
+// ============================================================
+window.addEventListener('keydown', (e) => {
+  const key = e.key.toLowerCase();
+  keys[key] = true;
+
+  if (key === 'escape') {
+    if (dlgActive) closeDlg();
+    hideTip();
+    return;
+  }
+
+  if (key === 'e' && !dlgActive) {
+    interact();
+    return;
+  }
+
+  if (['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright',' '].includes(key)) {
+    e.preventDefault();
+  }
+});
+
+window.addEventListener('keyup', (e) => {
+  keys[e.key.toLowerCase()] = false;
+});
+
+// ============================================================
+// Resize
+// ============================================================
+window.addEventListener('resize', () => {
+  if (imgW > 0) {
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    const fitScale = Math.min(vw / imgW, vh / imgH);
+    const minZoom = Math.max(vw / (imgW * VISION_RATIO), vh / (imgH * VISION_RATIO));
+    camScale = Math.max(minZoom, fitScale * 1.6);
+    camScale = Math.min(camScale, fitScale * 4);
+    updateCamera();
+    applyMapPosition();
+  }
+  resizeCanvas();
+});
+
+// ============================================================
+// Init
+// ============================================================
+loadSprites();
+initMap();
+resizeCanvas();
+requestAnimationFrame(gameLoop);
+</script>
+</body>
+</html>

@@ -1,0 +1,10 @@
+[
+  {"id":"exp_small","name":"初级经验药水","icon":"🧪","desc":"饮下后获得100EXP","price_coin":30,"price_gem":0},
+  {"id":"exp_large","name":"高级经验药水","icon":"⚗️","desc":"饮下后获得300EXP","price_coin":80,"price_gem":0},
+  {"id":"wisdom","name":"智慧精华","icon":"🧙‍♂️","desc":"永久提升智力+200EXP","price_coin":0,"price_gem":3},
+  {"id":"title_explorer","name":"头衔：探索者","icon":"🎪","desc":"佩戴探索者称号","price_coin":100,"price_gem":0},
+  {"id":"fx_gold","name":"金色粒子特效","icon":"✨","desc":"角色周围环绕金色光点","price_coin":0,"price_gem":5},
+  {"id":"fx_ice","name":"冰蓝粒子特效","icon":"💠","desc":"角色周围环绕冰蓝光点","price_coin":0,"price_gem":5},
+  {"id":"pet_dragon","name":"小龙宠物","icon":"🐉","desc":"一只可爱的幼龙跟随你","price_coin":0,"price_gem":10},
+  {"id":"shield","name":"护盾卷轴","icon":"🛡️","desc":"下一次Boss战伤害减半","price_coin":50,"price_gem":1}
+]

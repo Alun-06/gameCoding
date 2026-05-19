@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>幻想学院 · 成就殿堂</title>
+<link rel="stylesheet" href="../css/game-style.css">
+<link rel="stylesheet" href="../css/game-scene.css">
+<style>
+.scene {
+  min-height: 100vh;
+  overflow: hidden;
+  color: var(--text-primary);
+  background:
+    radial-gradient(circle at 50% 10%, rgba(240, 190, 90, 0.18), transparent 30%),
+    radial-gradient(circle at 18% 78%, rgba(210, 69, 69, 0.12), transparent 24%),
+    radial-gradient(circle at 82% 72%, rgba(78, 200, 220, 0.1), transparent 26%),
+    linear-gradient(180deg, #19130f 0%, #111018 52%, #08090d 100%);
+}
+.scene::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(90deg, rgba(240,190,90,0.05) 1px, transparent 1px),
+    linear-gradient(0deg, rgba(255,255,255,0.025) 1px, transparent 1px);
+  background-size: 84px 84px;
+  mask-image: radial-gradient(ellipse at center, #000 0%, transparent 74%);
+}
+.hall-floor {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 34%;
+  pointer-events: none;
+  background:
+    repeating-linear-gradient(90deg, rgba(255,255,255,0.035) 0 1px, transparent 1px 72px),
+    linear-gradient(180deg, rgba(121, 78, 41, 0.22), rgba(18, 12, 10, 0.94));
+  border-top: 2px solid rgba(240,190,90,0.2);
+  box-shadow: inset 0 22px 48px rgba(0,0,0,0.54);
+}
+.light-beam {
+  position: absolute;
+  top: -4%;
+  width: 150px;
+  height: 62%;
+  pointer-events: none;
+  background: linear-gradient(180deg, rgba(255, 228, 150, 0.16), rgba(255, 228, 150, 0.03) 62%, transparent);
+  filter: blur(1px);
+  transform: skewX(-10deg);
+}
+.ach-hud {
+  position: absolute;
+  z-index: 40;
+  top: 14px;
+  left: 18px;
+  right: 18px;
+  display: grid;
+  grid-template-columns: minmax(230px, 1fr) minmax(360px, 1.35fr) minmax(230px, 1fr);
+  gap: 12px;
+  align-items: stretch;
+}
+.hud-panel {
+  border: 1px solid rgba(240,190,90,0.25);
+  border-radius: 8px;
+  background: linear-gradient(180deg, rgba(26, 22, 22, 0.94), rgba(9, 10, 15, 0.86));
+  box-shadow: 0 12px 28px rgba(0,0,0,0.38), inset 0 1px rgba(255,255,255,0.04);
+  padding: 10px 12px;
+}
+.hall-title {
+  color: #f5d68a;
+  font-size: 1.05rem;
+  text-shadow: 0 0 18px rgba(240,190,90,0.34);
+}
+.hall-sub {
+  margin-top: 4px;
+  color: var(--text-dim);
+  font-size: 0.54rem;
+}
+.progress-panel {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 14px;
+  align-items: center;
+}
+.progress-num {
+  color: #ffe19a;
+  font-size: 1.55rem;
+  font-family: var(--font-title);
+  text-shadow: 0 0 18px rgba(240,190,90,0.36);
+}
+.progress-track {
+  height: 12px;
+  border-radius: 999px;
+  background: rgba(0,0,0,0.38);
+  border: 1px solid rgba(255,255,255,0.08);
+  overflow: hidden;
+}
+.progress-fill {
+  height: 100%;
+  width: 0;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #d9534f, #f0c85a, #4ec8c8);
+  box-shadow: 0 0 18px rgba(240,190,90,0.34);
+}
+.progress-label {
+  color: var(--text-dim);
+  font-size: 0.54rem;
+  text-align: right;
+}
+.hud-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.hud-btn {
+  min-height: 38px;
+  padding: 0 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 6px;
+  border: 1px solid rgba(240,190,90,0.34);
+  background: rgba(240,190,90,0.08);
+  color: #f7d887;
+  font-size: 0.62rem;
+  text-decoration: none;
+}
+.legend-showcase {
+  position: absolute;
+  z-index: 15;
+  left: 6%;
+  right: 6%;
+  top: 108px;
+  height: 214px;
+  display: grid;
+  grid-template-columns: minmax(210px, 0.7fr) minmax(320px, 1fr) minmax(210px, 0.7fr);
+  gap: 16px;
+  align-items: stretch;
+}
+.showcase-card {
+  position: relative;
+  overflow: hidden;
+  border-radius: 8px;
+  border: 1px solid rgba(240,190,90,0.26);
+  background:
+    radial-gradient(circle at 50% 0%, rgba(240,190,90,0.18), transparent 44%),
+    linear-gradient(180deg, rgba(26, 24, 25, 0.92), rgba(10, 10, 14, 0.84));
+  box-shadow: 0 18px 42px rgba(0,0,0,0.42), inset 0 1px rgba(255,255,255,0.04);
+  padding: 15px;
+}
+.showcase-card.primary {
+  border-color: rgba(240,190,90,0.52);
+  box-shadow: 0 0 38px rgba(240,190,90,0.18), 0 18px 42px rgba(0,0,0,0.44);
+}
+.showcase-card.locked {
+  filter: grayscale(0.8);
+  opacity: 0.72;
+}
+.showcase-top {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  color: var(--text-dim);
+  font-size: 0.52rem;
+}
+.medal-large {
+  width: 92px;
+  height: 92px;
+  margin: 12px auto 10px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 2.6rem;
+  color: #fff2bd;
+  background:
+    radial-gradient(circle at 38% 28%, rgba(255,255,255,0.34), transparent 22%),
+    radial-gradient(circle, #f2c75a 0%, #9a5b24 74%);
+  border: 3px solid rgba(255,238,170,0.48);
+  box-shadow: 0 0 28px rgba(240,190,90,0.45), inset 0 -10px 18px rgba(0,0,0,0.22);
+}
+.showcase-card.locked .medal-large {
+  background: radial-gradient(circle, #777, #2b2b32);
+  box-shadow: inset 0 -10px 18px rgba(0,0,0,0.36);
+}
+.showcase-name {
+  text-align: center;
+  color: #ffe19a;
+  font-size: 0.82rem;
+}
+.showcase-desc {
+  margin-top: 7px;
+  text-align: center;
+  color: var(--text-dim);
+  font-size: 0.54rem;
+  line-height: 1.45;
+}
+.achievement-board {
+  position: absolute;
+  z-index: 14;
+  left: 5%;
+  right: 5%;
+  top: 346px;
+  bottom: 28px;
+  display: grid;
+  grid-template-columns: 190px 1fr;
+  gap: 16px;
+  min-height: 0;
+}
+.category-panel,
+.ach-grid-panel {
+  border: 1px solid rgba(240,190,90,0.22);
+  border-radius: 8px;
+  background: linear-gradient(180deg, rgba(23, 22, 25, 0.91), rgba(8, 9, 13, 0.86));
+  box-shadow: 0 16px 38px rgba(0,0,0,0.38), inset 0 1px rgba(255,255,255,0.035);
+  padding: 12px;
+}
+.category-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.category-title {
+  color: #f3d084;
+  font-size: 0.72rem;
+  margin-bottom: 4px;
+}
+.category-btn {
+  width: 100%;
+  min-height: 38px;
+  border-radius: 6px;
+  border: 1px solid rgba(255,255,255,0.08);
+  background: rgba(255,255,255,0.04);
+  color: rgba(235,225,205,0.76);
+  font-family: var(--font-game);
+  font-size: 0.56rem;
+  text-align: left;
+  padding: 0 10px;
+  cursor: pointer;
+}
+.category-btn.active {
+  color: #ffe19a;
+  border-color: rgba(240,190,90,0.42);
+  background: rgba(240,190,90,0.1);
+  box-shadow: 0 0 18px rgba(240,190,90,0.1);
+}
+.reward-note {
+  margin-top: auto;
+  padding: 10px;
+  border-radius: 6px;
+  background: rgba(78,200,220,0.06);
+  border: 1px solid rgba(78,200,220,0.16);
+  color: var(--text-dim);
+  font-size: 0.52rem;
+  line-height: 1.5;
+}
+.ach-grid-panel {
+  min-height: 0;
+  overflow: auto;
+}
+.ach-grid-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+  color: #f3d084;
+  font-size: 0.72rem;
+}
+.ach-grid-head span {
+  color: var(--text-dim);
+  font-size: 0.52rem;
+}
+.ach-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+.ach-card {
+  position: relative;
+  min-height: 150px;
+  border-radius: 8px;
+  border: 1px solid rgba(255,255,255,0.1);
+  background:
+    radial-gradient(circle at 50% 0%, rgba(240,190,90,0.11), transparent 36%),
+    rgba(255,255,255,0.035);
+  padding: 10px;
+  cursor: pointer;
+  overflow: hidden;
+}
+.ach-card.unlocked {
+  border-color: rgba(240,190,90,0.42);
+  box-shadow: inset 0 0 20px rgba(240,190,90,0.06), 0 0 16px rgba(240,190,90,0.08);
+}
+.ach-card.locked {
+  filter: grayscale(0.9);
+  opacity: 0.58;
+}
+.ach-card::after {
+  content: "";
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: 8px;
+  height: 3px;
+  border-radius: 999px;
+  background: rgba(255,255,255,0.08);
+}
+.ach-card.unlocked::after {
+  background: linear-gradient(90deg, #d9534f, #f0c85a);
+  box-shadow: 0 0 12px rgba(240,190,90,0.35);
+}
+.ach-icon {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 9px;
+  color: #ffe19a;
+  font-size: 1.25rem;
+  background: radial-gradient(circle, rgba(240,190,90,0.22), rgba(0,0,0,0.18));
+  border: 1px solid rgba(240,190,90,0.24);
+}
+.ach-name {
+  color: #f4dfb0;
+  font-size: 0.64rem;
+  line-height: 1.35;
+}
+.ach-desc {
+  margin-top: 7px;
+  color: var(--text-dim);
+  font-size: 0.5rem;
+  line-height: 1.45;
+}
+.ach-reward {
+  position: absolute;
+  right: 10px;
+  top: 10px;
+  color: #8ff1ff;
+  font-size: 0.48rem;
+}
+@media (max-width: 980px) {
+  .scene {
+    min-height: auto;
+    overflow: auto;
+    padding: 12px;
+  }
+  .ach-hud,
+  .legend-showcase,
+  .achievement-board {
+    position: relative;
+    top: auto;
+    left: auto;
+    right: auto;
+    bottom: auto;
+    grid-template-columns: 1fr;
+  }
+  .ach-hud,
+  .legend-showcase {
+    margin-bottom: 14px;
+  }
+  .achievement-board {
+    margin-bottom: 70px;
+  }
+  .hall-floor,
+  .light-beam {
+    display: none;
+  }
+  .ach-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 560px) {
+  .ach-grid {
+    grid-template-columns: 1fr;
+  }
+  .progress-panel {
+    grid-template-columns: 1fr;
+  }
+  .progress-label {
+    text-align: left;
+  }
+}
+</style>
+</head>
+<body class="scene-fade-in">
+<div class="scene">
+  <div class="hall-floor"></div>
+  <div class="light-beam" style="left:13%;"></div>
+  <div class="light-beam" style="left:43%;height:70%;"></div>
+  <div class="light-beam" style="right:12%;"></div>
+
+  <header class="ach-hud">
+    <div class="hud-panel">
+      <div class="hall-title">成就殿堂</div>
+      <div class="hall-sub">奖章墙 · 传说记录 · 成长收藏</div>
+    </div>
+    <div class="hud-panel progress-panel">
+      <div class="progress-num" id="progressNum">0/48</div>
+      <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+      <div class="progress-label" id="progressLabel">0% 已点亮</div>
+    </div>
+    <div class="hud-panel hud-actions">
+      <a class="hud-btn" href="profile.html">角色档案</a>
+      <a class="hud-btn" href="index.html">返回地图</a>
+    </div>
+  </header>
+
+  <section class="legend-showcase" id="legendShowcase"></section>
+
+  <main class="achievement-board">
+    <aside class="category-panel">
+      <div class="category-title">成就分类</div>
+      <button class="category-btn active" data-cat="all">全部奖章</button>
+      <button class="category-btn" data-cat="learn">学习成长</button>
+      <button class="category-btn" data-cat="battle">战斗试炼</button>
+      <button class="category-btn" data-cat="collect">收集探索</button>
+      <button class="category-btn" data-cat="legend">传说目标</button>
+      <div class="reward-note">点亮成就会记录在角色档案里。这里会根据等级、Boss、技能和已保存成就自动刷新。</div>
+    </aside>
+    <section class="ach-grid-panel">
+      <div class="ach-grid-head">
+        <strong id="gridTitle">全部奖章</strong>
+        <span id="gridSummary">0 个已解锁</span>
+      </div>
+      <div class="ach-grid" id="achGrid"></div>
+    </section>
+  </main>
+</div>
+
+<div class="scene-toast" id="game-toast"></div>
+<script src="../js/game-core.js"></script>
+<script>
+const ACHIEVEMENTS = [
+  { id:'first_login', cat:'learn', icon:'入', name:'初入学院', desc:'完成第一次学院登记。', reward:'+10 EXP', check:p => true },
+  { id:'lv5', cat:'learn', icon:'Ⅴ', name:'初级法师', desc:'角色等级达到 Lv.5。', reward:'+30 金币', check:p => (p.level || 1) >= 5 },
+  { id:'lv10', cat:'learn', icon:'Ⅹ', name:'中级术士', desc:'角色等级达到 Lv.10。', reward:'+80 金币', check:p => (p.level || 1) >= 10 },
+  { id:'skill_2', cat:'learn', icon:'术', name:'双术入门', desc:'学会 2 个以上主动技能。', reward:'+1 宝石', check:p => (p.skills_learned || []).length >= 2 },
+  { id:'skill_4', cat:'learn', icon:'卷', name:'魔法藏书家', desc:'学会 4 个以上主动技能。', reward:'+3 宝石', check:p => (p.skills_learned || []).length >= 4 },
+  { id:'first_boss', cat:'battle', icon:'斩', name:'初战告捷', desc:'击败任意一名 Boss。', reward:'+50 金币', check:p => (p.boss_defeated || []).length >= 1 },
+  { id:'boss_3', cat:'battle', icon:'破', name:'三塔破阵', desc:'累计击败 3 名 Boss。', reward:'+120 金币', check:p => (p.boss_defeated || []).length >= 3 },
+  { id:'boss_6', cat:'battle', icon:'王', name:'塔顶挑战者', desc:'累计击败 6 名 Boss。', reward:'+5 宝石', check:p => (p.boss_defeated || []).length >= 6 },
+  { id:'arena_ready', cat:'battle', icon:'斗', name:'竞技场新星', desc:'达到 Lv.5，获得竞技场参赛资格。', reward:'+30 金币', check:p => (p.level || 1) >= 5 },
+  { id:'coins_500', cat:'collect', icon:'金', name:'金币囤积者', desc:'持有金币达到 500。', reward:'+2 宝石', check:p => (p.coins || 0) >= 500 },
+  { id:'gems_20', cat:'collect', icon:'晶', name:'宝石收藏家', desc:'持有宝石达到 20。', reward:'+100 金币', check:p => (p.gems || 0) >= 20 },
+  { id:'equip_1', cat:'collect', icon:'装', name:'第一件装备', desc:'获得或装备任意装备。', reward:'+20 EXP', check:p => Object.keys(p.equipment_slots || {}).length > 0 || (p.equipment_owned || []).length > 0 },
+  { id:'equip_4', cat:'collect', icon:'铠', name:'全副武装', desc:'拥有 4 件以上装备。', reward:'+4 宝石', check:p => (p.equipment_owned || []).length >= 4 },
+  { id:'legend_lv20', cat:'legend', icon:'冠', name:'高阶贤者', desc:'角色等级达到 Lv.20。', reward:'传说称号', check:p => (p.level || 1) >= 20 },
+  { id:'legend_boss_all', cat:'legend', icon:'塔', name:'Boss 塔征服者', desc:'击败 9 名 Boss，点亮整座挑战塔。', reward:'殿堂金章', check:p => (p.boss_defeated || []).length >= 9 },
+  { id:'legend_master', cat:'legend', icon:'星', name:'全成就大师', desc:'点亮 30 枚以上成就。', reward:'终章徽记', check:p => (p.achievements || []).length >= 30 }
+];
+
+let currentCat = 'all';
+
+function getPlayer() {
+  return (window.GameState && GameState.player) ? GameState.player : {};
+}
+
+function isUnlocked(ach, player) {
+  return (player.achievements || []).includes(ach.id) || ach.check(player);
+}
+
+function toastAchievement(ach, unlocked) {
+  const text = unlocked ? `${ach.name}：${ach.desc} 奖励 ${ach.reward}` : `${ach.name}尚未解锁：${ach.desc}`;
+  if (window.GameState && GameState.showToast) GameState.showToast(text);
+}
+
+function renderShowcase(unlockedList, lockedList) {
+  const featured = [
+    unlockedList[0] || ACHIEVEMENTS[0],
+    unlockedList.find(a => a.cat === 'battle') || lockedList.find(a => a.cat === 'battle') || ACHIEVEMENTS[5],
+    lockedList.find(a => a.cat === 'legend') || ACHIEVEMENTS[14]
+  ];
+  document.getElementById('legendShowcase').innerHTML = featured.map((ach, index) => {
+    const unlocked = unlockedList.some(item => item.id === ach.id);
+    const cls = `showcase-card ${index === 1 ? 'primary' : ''} ${unlocked ? 'unlocked' : 'locked'}`;
+    return `<div class="${cls}" onclick="toastAchievement(ACHIEVEMENTS.find(a=>a.id==='${ach.id}'), ${unlocked})">
+      <div class="showcase-top"><span>${unlocked ? '已点亮' : '未解锁'}</span><span>${ach.cat.toUpperCase()}</span></div>
+      <div class="medal-large">${unlocked ? ach.icon : '锁'}</div>
+      <div class="showcase-name">${ach.name}</div>
+      <div class="showcase-desc">${ach.desc}</div>
+    </div>`;
+  }).join('');
+}
+
+function renderAchievements() {
+  if (window.GameState && GameState.load) GameState.load();
+  if (window.GameState && GameState.updateUI) GameState.updateUI();
+  const player = getPlayer();
+  const unlocked = ACHIEVEMENTS.filter(ach => isUnlocked(ach, player));
+  const locked = ACHIEVEMENTS.filter(ach => !isUnlocked(ach, player));
+  const totalDisplay = 48;
+  const ratio = Math.min(100, Math.round(unlocked.length / totalDisplay * 100));
+  document.getElementById('progressNum').textContent = `${unlocked.length}/${totalDisplay}`;
+  document.getElementById('progressFill').style.width = `${ratio}%`;
+  document.getElementById('progressLabel').textContent = `${ratio}% 已点亮`;
+  renderShowcase(unlocked, locked);
+
+  const list = ACHIEVEMENTS.filter(ach => currentCat === 'all' || ach.cat === currentCat);
+  const unlockedInList = list.filter(ach => isUnlocked(ach, player)).length;
+  const titleMap = { all:'全部奖章', learn:'学习成长', battle:'战斗试炼', collect:'收集探索', legend:'传说目标' };
+  document.getElementById('gridTitle').textContent = titleMap[currentCat];
+  document.getElementById('gridSummary').textContent = `${unlockedInList}/${list.length} 个已解锁`;
+  document.getElementById('achGrid').innerHTML = list.map(ach => {
+    const unlockedState = isUnlocked(ach, player);
+    return `<article class="ach-card ${unlockedState ? 'unlocked' : 'locked'}" onclick="toastAchievement(ACHIEVEMENTS.find(a=>a.id==='${ach.id}'), ${unlockedState})">
+      <div class="ach-reward">${unlockedState ? ach.reward : 'LOCKED'}</div>
+      <div class="ach-icon">${unlockedState ? ach.icon : '锁'}</div>
+      <div class="ach-name">${ach.name}</div>
+      <div class="ach-desc">${ach.desc}</div>
+    </article>`;
+  }).join('');
+}
+
+document.querySelectorAll('.category-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.category-btn').forEach(item => item.classList.remove('active'));
+    btn.classList.add('active');
+    currentCat = btn.dataset.cat;
+    renderAchievements();
+  });
+});
+
+renderAchievements();
+</script>
+</body>
+</html>

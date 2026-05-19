@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>幻想学院 · 算法殿堂</title>
+<link rel="stylesheet" href="../css/game-style.css">
+<link rel="stylesheet" href="../css/game-scene.css">
+<style>
+.scene {
+  min-height: 100vh;
+  overflow: hidden;
+  color: var(--text-primary);
+  background:
+    radial-gradient(circle at 50% 20%, rgba(78, 200, 220, 0.14), transparent 28%),
+    radial-gradient(circle at 22% 72%, rgba(240, 190, 90, 0.1), transparent 24%),
+    radial-gradient(circle at 80% 70%, rgba(160, 120, 255, 0.12), transparent 24%),
+    linear-gradient(180deg, #11131f 0%, #0d0e18 48%, #07080d 100%);
+}
+.scene::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(90deg, rgba(78,200,220,0.04) 1px, transparent 1px),
+    linear-gradient(0deg, rgba(255,255,255,0.022) 1px, transparent 1px);
+  background-size: 88px 88px;
+  mask-image: radial-gradient(ellipse at center, #000 0%, transparent 76%);
+}
+.temple-floor {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 34%;
+  pointer-events: none;
+  background:
+    repeating-linear-gradient(90deg, rgba(255,255,255,0.035) 0 1px, transparent 1px 78px),
+    linear-gradient(180deg, rgba(44, 42, 70, 0.22), rgba(7, 8, 12, 0.96));
+  border-top: 2px solid rgba(78,200,220,0.16);
+  box-shadow: inset 0 22px 46px rgba(0,0,0,0.54);
+}
+.pillar {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 46px;
+  pointer-events: none;
+  background: linear-gradient(90deg, #343648, #55586f, #303244);
+  opacity: 0.72;
+}
+.pillar::before,
+.pillar::after {
+  content: "";
+  position: absolute;
+  left: -10px;
+  width: 66px;
+  height: 18px;
+  border-radius: 4px;
+  background: linear-gradient(90deg, #56596d, #77798c, #56596d);
+}
+.pillar::before { top: 86px; }
+.pillar::after { bottom: 28px; }
+.temple-hud {
+  position: absolute;
+  z-index: 40;
+  top: 14px;
+  left: 18px;
+  right: 18px;
+  display: grid;
+  grid-template-columns: minmax(230px, 1fr) minmax(360px, 1.35fr) minmax(230px, 1fr);
+  gap: 12px;
+  align-items: stretch;
+}
+.hud-panel {
+  border: 1px solid rgba(78,200,220,0.24);
+  border-radius: 8px;
+  background: linear-gradient(180deg, rgba(15, 18, 30, 0.94), rgba(6, 7, 12, 0.88));
+  box-shadow: 0 12px 28px rgba(0,0,0,0.38), inset 0 1px rgba(255,255,255,0.04);
+  padding: 10px 12px;
+}
+.temple-title {
+  color: #9fe9ff;
+  font-size: 1.04rem;
+  text-shadow: 0 0 18px rgba(78,200,220,0.34);
+}
+.temple-sub {
+  margin-top: 4px;
+  color: var(--text-dim);
+  font-size: 0.54rem;
+}
+.rank-status {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+.rank-pill {
+  border-radius: 6px;
+  background: rgba(255,255,255,0.04);
+  border: 1px solid rgba(255,255,255,0.08);
+  padding: 7px 8px;
+  color: #dffaff;
+  font-size: 0.62rem;
+}
+.rank-pill span {
+  display: block;
+  margin-top: 2px;
+  color: var(--text-dim);
+  font-size: 0.48rem;
+}
+.hud-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.hud-btn {
+  min-height: 38px;
+  padding: 0 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 6px;
+  border: 1px solid rgba(78,200,220,0.34);
+  background: rgba(78,200,220,0.08);
+  color: #c8f6ff;
+  font-size: 0.62rem;
+  text-decoration: none;
+}
+.temple-layout {
+  position: absolute;
+  z-index: 12;
+  left: 4%;
+  right: 4%;
+  top: 108px;
+  bottom: 28px;
+  display: grid;
+  grid-template-columns: minmax(430px, 1.15fr) minmax(360px, 0.85fr);
+  gap: 18px;
+  align-items: stretch;
+}
+.game-panel {
+  border: 1px solid rgba(78,200,220,0.22);
+  border-radius: 8px;
+  background: linear-gradient(180deg, rgba(15, 18, 30, 0.92), rgba(7, 8, 12, 0.88));
+  box-shadow: 0 16px 38px rgba(0,0,0,0.38), inset 0 1px rgba(255,255,255,0.035);
+  padding: 14px;
+  overflow: hidden;
+}
+.panel-title {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  color: #9fe9ff;
+  font-size: 0.74rem;
+  margin-bottom: 12px;
+}
+.panel-title span {
+  color: var(--text-dim);
+  font-size: 0.52rem;
+}
+.trial-map {
+  position: relative;
+  min-height: 100%;
+  background:
+    radial-gradient(circle at 50% 42%, rgba(78,200,220,0.1), transparent 44%),
+    linear-gradient(180deg, rgba(255,255,255,0.02), transparent);
+  border-radius: 8px;
+  border: 1px solid rgba(255,255,255,0.06);
+}
+.trial-path {
+  position: absolute;
+  left: 10%;
+  right: 10%;
+  top: 49%;
+  height: 3px;
+  transform: rotate(-8deg);
+  background: linear-gradient(90deg, rgba(78,200,220,0.16), rgba(240,190,90,0.34), rgba(160,120,255,0.18));
+  box-shadow: 0 0 18px rgba(78,200,220,0.18);
+}
+.trial-node {
+  position: absolute;
+  width: 132px;
+  min-height: 138px;
+  transform: translate(-50%, -50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  cursor: pointer;
+}
+.node-orb {
+  width: 78px;
+  height: 78px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #dffaff;
+  font-size: 1.35rem;
+  border: 2px solid rgba(78,200,220,0.34);
+  background: radial-gradient(circle at 35% 25%, rgba(255,255,255,0.18), transparent 24%), rgba(78,200,220,0.08);
+  box-shadow: 0 0 24px rgba(78,200,220,0.16);
+}
+.trial-node.active .node-orb {
+  border-color: rgba(240,190,90,0.62);
+  color: #ffe19a;
+  box-shadow: 0 0 28px rgba(240,190,90,0.34);
+}
+.trial-node.locked {
+  filter: grayscale(0.9);
+  opacity: 0.54;
+}
+.node-name {
+  margin-top: 8px;
+  color: #e9f7ff;
+  font-size: 0.62rem;
+}
+.node-desc {
+  margin-top: 4px;
+  color: var(--text-dim);
+  font-size: 0.48rem;
+  line-height: 1.35;
+}
+.right-stack {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  gap: 18px;
+  min-height: 0;
+}
+.challenge-card {
+  min-height: 176px;
+}
+.challenge-name {
+  color: #ffe19a;
+  font-size: 0.82rem;
+  margin-bottom: 8px;
+}
+.challenge-desc {
+  color: var(--text-dim);
+  font-size: 0.58rem;
+  line-height: 1.55;
+  min-height: 62px;
+}
+.challenge-reward {
+  margin: 10px 0 12px;
+  color: #9fe9ff;
+  font-size: 0.54rem;
+}
+.code-panel {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  min-height: 0;
+}
+.code-box {
+  width: 100%;
+  min-height: 0;
+  resize: none;
+  border-radius: 8px;
+  border: 1px solid rgba(78,200,220,0.25);
+  background: rgba(2, 5, 12, 0.88);
+  color: #aeeeff;
+  padding: 12px;
+  font-size: 0.68rem;
+  line-height: 1.55;
+  font-family: Consolas, 'Courier New', monospace;
+  outline: none;
+}
+.code-box:focus {
+  border-color: rgba(78,200,220,0.58);
+  box-shadow: 0 0 18px rgba(78,200,220,0.12);
+}
+.code-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  padding-top: 10px;
+}
+@media (max-width: 980px) {
+  .scene {
+    min-height: auto;
+    overflow: auto;
+    padding: 12px;
+  }
+  .temple-hud,
+  .temple-layout {
+    position: relative;
+    top: auto;
+    left: auto;
+    right: auto;
+    bottom: auto;
+    grid-template-columns: 1fr;
+  }
+  .temple-hud {
+    margin-bottom: 14px;
+  }
+  .temple-layout {
+    margin-bottom: 72px;
+  }
+  .temple-floor,
+  .pillar {
+    display: none;
+  }
+  .rank-status {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .trial-map {
+    min-height: 620px;
+  }
+}
+</style>
+</head>
+<body class="scene-fade-in">
+<div class="scene">
+  <div class="temple-floor"></div>
+  <div class="pillar" style="left:7%;"></div>
+  <div class="pillar" style="right:7%;"></div>
+
+  <header class="temple-hud">
+    <div class="hud-panel">
+      <div class="temple-title">算法试炼殿</div>
+      <div class="temple-sub">逻辑之剑 · 代码祭坛 · 段位突破</div>
+    </div>
+    <div class="hud-panel rank-status">
+      <div class="rank-pill" id="rankName">青铜<span>当前段位</span></div>
+      <div class="rank-pill"><span id="solvedCount">156</span> 题<span>已解谜题</span></div>
+      <div class="rank-pill">67.3%<span>正确率</span></div>
+      <div class="rank-pill">12 天<span>连续刷题</span></div>
+    </div>
+    <div class="hud-panel hud-actions">
+      <a class="hud-btn" href="data-forest.html">数据森林</a>
+      <a class="hud-btn" href="index.html">返回地图</a>
+    </div>
+  </header>
+
+  <main class="temple-layout">
+    <section class="game-panel">
+      <div class="panel-title">试炼路线 <span>点击节点切换当前题目</span></div>
+      <div class="trial-map" id="trialMap">
+        <div class="trial-path"></div>
+      </div>
+    </section>
+
+    <aside class="right-stack">
+      <section class="game-panel challenge-card">
+        <div class="panel-title">当前试炼 <span id="trialStatus">可挑战</span></div>
+        <div class="challenge-name" id="challengeName">入门试炼</div>
+        <div class="challenge-desc" id="challengeDesc"></div>
+        <div class="challenge-reward" id="challengeReward"></div>
+        <button class="scene-btn emerald" onclick="runTrial()">运行测试</button>
+      </section>
+      <section class="game-panel code-panel">
+        <div class="panel-title">代码祭坛 <span>Two Sum 示例</span></div>
+        <textarea class="code-box" id="codeBox"></textarea>
+        <div class="code-actions">
+          <button class="scene-btn cyan" onclick="submitTrial()">提交答案</button>
+          <button class="scene-btn red" onclick="resetCode()">重置代码</button>
+        </div>
+      </section>
+    </aside>
+  </main>
+</div>
+
+<div class="scene-toast" id="game-toast"></div>
+<script src="../js/game-core.js"></script>
+<script>
+const TRIALS = [
+  { id:'basic', name:'入门试炼', icon:'Ⅰ', desc:'数组、哈希表、链表基础。适合熟悉常见输入输出和时间复杂度。', reward:'+30 EXP', exp:30, x:16, y:38, locked:false },
+  { id:'search', name:'进阶试炼', icon:'Ⅱ', desc:'二分查找、双指针、滑动窗口。训练快速定位答案的能力。', reward:'+45 EXP', exp:45, x:34, y:54, locked:false },
+  { id:'tree', name:'树之试炼', icon:'Ⅲ', desc:'二叉树遍历、递归与分治。用结构化思维穿过迷宫。', reward:'+60 EXP', exp:60, x:52, y:40, locked:false },
+  { id:'dp', name:'高阶试炼', icon:'Ⅳ', desc:'动态规划、图论与状态转移。需要把问题拆成可复用子问题。', reward:'+80 EXP', exp:80, x:70, y:55, locked:false },
+  { id:'legend', name:'传说试炼', icon:'Ⅴ', desc:'竞赛综合题。需要 Lv.30 才能开启最终算法门。', reward:'+150 EXP +3 宝石', exp:150, x:86, y:34, locked:true }
+];
+
+const DEFAULT_CODE = `// 当前题目：两数之和 Two Sum
+public int[] twoSum(int[] nums, int target) {
+    Map<Integer, Integer> map = new HashMap<>();
+    for (int i = 0; i < nums.length; i++) {
+        int need = target - nums[i];
+        if (map.containsKey(need)) {
+            return new int[]{map.get(need), i};
+        }
+        map.put(nums[i], i);
+    }
+    return new int[]{-1, -1};
+}`;
+
+let currentTrial = TRIALS[0];
+
+function toastTemple(text) {
+  if (window.GameState && GameState.showToast) GameState.showToast(text);
+}
+
+function renderTrials() {
+  const map = document.getElementById('trialMap');
+  map.querySelectorAll('.trial-node').forEach(node => node.remove());
+  TRIALS.forEach(trial => {
+    const node = document.createElement('div');
+    node.className = `trial-node ${trial.id === currentTrial.id ? 'active' : ''} ${trial.locked ? 'locked' : ''}`;
+    node.style.left = `${trial.x}%`;
+    node.style.top = `${trial.y}%`;
+    node.innerHTML = `
+      <div class="node-orb">${trial.locked ? '锁' : trial.icon}</div>
+      <div class="node-name">${trial.name}</div>
+      <div class="node-desc">${trial.locked ? 'Lv.30 解锁' : trial.reward}</div>
+    `;
+    node.addEventListener('click', () => selectTrial(trial.id));
+    map.appendChild(node);
+  });
+}
+
+function selectTrial(id) {
+  const trial = TRIALS.find(item => item.id === id);
+  if (!trial) return;
+  if (trial.locked) {
+    toastTemple('传说试炼需要 Lv.30 才能进入。');
+    return;
+  }
+  currentTrial = trial;
+  document.getElementById('challengeName').textContent = trial.name;
+  document.getElementById('challengeDesc').textContent = trial.desc;
+  document.getElementById('challengeReward').textContent = `通关奖励：${trial.reward}`;
+  document.getElementById('trialStatus').textContent = '可挑战';
+  renderTrials();
+}
+
+function runTrial() {
+  if (window.GameState && GameState.addExp) GameState.addExp(currentTrial.exp);
+  toastTemple(`${currentTrial.name}测试通过：${currentTrial.reward}`);
+  if (window.GameState && GameState.updateUI) GameState.updateUI();
+}
+
+function submitTrial() {
+  toastTemple('答案已提交到代码祭坛，等待导师批改。');
+}
+
+function resetCode() {
+  document.getElementById('codeBox').value = DEFAULT_CODE;
+  toastTemple('代码祭坛已重置。');
+}
+
+function refreshRankHUD() {
+  if (window.GameState && GameState.load) GameState.load();
+  const level = window.GameState ? GameState.player.level || 1 : 1;
+  const rank = level >= 30 ? '传说' : level >= 20 ? '黄金' : level >= 10 ? '白银' : '青铜';
+  document.getElementById('rankName').innerHTML = `${rank}<span>当前段位</span>`;
+  document.getElementById('solvedCount').textContent = 156 + level * 2;
+}
+
+document.getElementById('codeBox').value = DEFAULT_CODE;
+selectTrial('basic');
+refreshRankHUD();
+</script>
+</body>
+</html>

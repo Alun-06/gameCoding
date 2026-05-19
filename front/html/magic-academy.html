@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>幻想学院 · 魔法学院</title>
+<link rel="stylesheet" href="../css/game-style.css">
+<link rel="stylesheet" href="../css/game-scene.css">
+<style>
+.scene {
+  background:
+    radial-gradient(ellipse at 50% 52%, rgba(126,84,214,0.18) 0%, transparent 38%),
+    radial-gradient(ellipse at 30% 20%, #1a1030 0%, transparent 50%),
+    radial-gradient(ellipse at 70% 30%, #0f0a20 0%, transparent 45%),
+    linear-gradient(180deg, #0e0a18 0%, #120c20 50%, #0a0614 100%);
+}
+/* 魔法阵 */
+.magic-circle {
+  position: absolute; top: 54%; left: 50%; transform: translate(-50%,-50%);
+  width: 420px; height: 420px; border-radius: 50%;
+  border: 2px dashed rgba(160,120,240,0.18);
+  pointer-events: none; z-index: 0;
+  animation: circleSpin 30s linear infinite;
+  box-shadow: 0 0 70px rgba(126,84,214,0.12), inset 0 0 55px rgba(98,214,223,0.06);
+}
+.magic-circle::before,.magic-circle::after{
+  content:''; position:absolute; inset:48px; border-radius:50%;
+  border:1px solid rgba(98,214,223,0.16);
+}
+.magic-circle::after{inset:105px;border-color:rgba(255,211,107,0.16);}
+@keyframes circleSpin { 100%{transform:translate(-50%,-50%) rotate(360deg);} }
+/* 漂浮符文 */
+.rune { position: absolute; pointer-events: none; z-index: 1; font-size: 1.4rem; opacity: 0.32; animation: runeFloat 6s ease-in-out infinite; filter:drop-shadow(0 0 10px rgba(160,120,240,0.45)); }
+@keyframes runeFloat { 0%,100%{transform:translateY(0);} 50%{transform:translateY(-16px);} }
+
+/* 学院HUD */
+.academy-hud{position:fixed;top:0;left:0;right:0;z-index:60;display:grid;grid-template-columns:minmax(220px,1fr) auto minmax(220px,1fr);align-items:center;gap:14px;padding:10px 18px 16px;background:linear-gradient(180deg,rgba(7,5,18,0.96),rgba(12,8,28,0.68) 78%,transparent);border-bottom:1px solid rgba(160,120,240,0.22);}
+.academy-brand{display:flex;align-items:center;gap:10px;}
+.academy-mark{width:36px;height:36px;border:1px solid rgba(160,120,240,0.5);border-radius:8px;display:flex;align-items:center;justify-content:center;background:linear-gradient(180deg,rgba(160,120,240,0.18),rgba(0,0,0,0.28));box-shadow:0 0 18px rgba(160,120,240,0.2);}
+.academy-title{font-family:var(--font-title);font-size:0.95rem;color:#d8c0ff;letter-spacing:3px;text-shadow:0 0 14px rgba(160,120,240,0.34);}
+.academy-sub{font-size:0.5rem;color:rgba(220,210,240,0.48);letter-spacing:2px;margin-top:1px;}
+.academy-status{justify-self:center;display:flex;gap:8px;align-items:center;}
+.academy-status span{font-size:0.58rem;color:rgba(230,220,245,0.72);border:1px solid rgba(255,255,255,0.1);border-radius:999px;padding:5px 10px;background:rgba(0,0,0,0.24);}
+.academy-tabs{justify-self:end;display:flex;gap:8px;}
+.academy-tab{padding:7px 13px;font-size:0.52rem;font-family:var(--font-game);border-radius:7px;text-decoration:none;background:rgba(20,10,30,0.72);border:1px solid rgba(150,130,180,0.3);color:rgba(220,205,245,0.72);transition:all 0.2s;}
+.academy-tab:hover{border-color:rgba(200,180,240,0.6);color:#fff;transform:translateY(-1px);}
+.academy-tab.active{background:linear-gradient(180deg,rgba(160,120,240,0.32),rgba(60,35,100,0.46));border-color:#a080d0;color:#f0e8ff;}
+
+/* 技能卷轴 */
+.skill-scroll {
+  position: relative; z-index: 10; cursor: pointer;
+  display: flex; flex-direction: column; align-items: center;
+  width: 220px; min-height: 240px; padding: 20px 16px 16px;
+  background: linear-gradient(180deg, rgba(38,28,62,0.96), rgba(12,7,24,0.98));
+  border-radius: 8px;
+  border: 1px solid rgba(160,120,240,0.34);
+  box-shadow: 0 16px 38px rgba(0,0,0,0.48), inset 0 1px 0 rgba(255,255,255,0.07);
+  transition: transform 0.3s, box-shadow 0.3s;
+  text-align: center;
+  overflow:hidden;
+}
+.skill-scroll::before{content:'';position:absolute;inset:0;background:radial-gradient(circle at 50% 0%,rgba(160,120,240,0.2),transparent 38%),repeating-linear-gradient(90deg,rgba(255,255,255,0.035) 0 1px,transparent 1px 12px);opacity:0.44;pointer-events:none;}
+.skill-scroll::after{content:'';position:absolute;left:16px;right:16px;bottom:12px;height:2px;background:linear-gradient(90deg,transparent,var(--accent-cyan),var(--accent-gold),transparent);opacity:0.42;}
+.skill-scroll>*{position:relative;z-index:1;}
+.skill-scroll:hover { transform: translateY(-8px) scale(1.02); box-shadow: 0 22px 48px rgba(0,0,0,0.56), 0 0 24px rgba(160,100,240,0.28); }
+.skill-scroll.learned { border-color: rgba(94,224,139,0.64); }
+.skill-scroll.equipped-card { border-color: var(--accent-gold); box-shadow:0 20px 48px rgba(0,0,0,0.54),0 0 22px rgba(255,211,107,0.22);}
+.skill-scroll.locked-card{filter:grayscale(0.75);opacity:0.62;cursor:not-allowed;}
+.skill-scroll.locked-card::before{background:radial-gradient(circle at 50% 0%,rgba(120,120,140,0.18),transparent 38%),repeating-linear-gradient(45deg,rgba(255,255,255,0.04) 0 2px,transparent 2px 12px);}
+.skill-scroll.locked-card .sk-icon{filter:grayscale(1) drop-shadow(0 0 8px rgba(180,180,200,0.15));}
+.skill-scroll.locked-card:hover{transform:none;box-shadow:0 16px 38px rgba(0,0,0,0.48),inset 0 1px 0 rgba(255,255,255,0.07);}
+.skill-lock{position:absolute;top:10px;right:12px;z-index:2;font-size:1rem;color:rgba(255,255,255,0.5);filter:drop-shadow(0 0 8px rgba(0,0,0,0.7));}
+.skill-scroll .sk-icon { width:64px;height:64px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:2.5rem;margin-bottom:10px;background:radial-gradient(circle,rgba(160,120,240,0.22),rgba(0,0,0,0.24));border:1px solid rgba(255,255,255,0.12);filter:drop-shadow(0 0 14px rgba(160,120,240,0.35));}
+.skill-scroll .sk-name { font-family: var(--font-title); color: #e2caff; font-size: 0.9rem; margin-bottom: 6px; letter-spacing:1px; }
+.skill-scroll .sk-desc { font-size: 0.58rem; color: rgba(220,210,235,0.68); margin-bottom: 10px; line-height: 1.55; min-height:45px; }
+.skill-scroll .sk-meta{display:grid;grid-template-columns:1fr 1fr;gap:6px;width:100%;margin-bottom:10px;}
+.skill-scroll .sk-meta span{font-size:0.52rem;color:rgba(220,205,245,0.7);border:1px solid rgba(255,255,255,0.1);border-radius:6px;padding:4px 5px;background:rgba(0,0,0,0.2);}
+.skill-scroll .sk-cost { font-size: 0.6rem; color: var(--accent-gold); margin-bottom: 9px; }
+.skill-scroll .sk-btn {
+  min-height:34px; padding: 7px 16px; border-radius: 7px; border: none;
+  font-family: var(--font-game); font-size: 0.58rem; cursor: pointer;
+  transition: all 0.2s;
+}
+.sk-btn.learn { background: #5a30a0; color: #fff; }
+.sk-btn.learn:hover { background: #7a40d0; }
+.sk-btn.learned { background: rgba(80,200,60,0.15); color: var(--accent-emerald); border: 1px solid var(--accent-emerald); }
+.sk-btn.equip { background: rgba(240,180,40,0.15); color: var(--accent-gold); border: 1px solid var(--accent-gold); }
+.sk-btn.equip:hover { background: rgba(240,180,40,0.3); }
+.sk-btn.equipped { background: var(--accent-gold); color: #000; cursor: default; }
+.sk-btn.locked{background:rgba(90,90,110,0.18);color:rgba(220,220,230,0.42);border:1px solid rgba(220,220,230,0.16);cursor:not-allowed;}
+
+.skills-grid { position: absolute; top: 27%; left: 5%; right: 5%; display: flex; gap: 18px; justify-content: center; flex-wrap: wrap; z-index: 10; }
+
+.training-panel{position:absolute;left:5%;bottom:9%;z-index:10;width:280px;padding:16px 18px;border:1px solid rgba(98,214,223,0.26);border-radius:8px;background:linear-gradient(180deg,rgba(18,28,48,0.92),rgba(7,8,18,0.95));box-shadow:0 16px 36px rgba(0,0,0,0.48),inset 0 1px 0 rgba(255,255,255,0.06);}
+.training-panel h3{font-family:var(--font-title);font-size:0.86rem;color:var(--accent-cyan);letter-spacing:2px;margin-bottom:8px;}
+.training-panel p{font-size:0.64rem;color:rgba(220,235,240,0.72);line-height:1.7;}
+.training-route{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;}
+.training-route span{font-size:0.54rem;color:rgba(235,220,180,0.72);border:1px solid rgba(255,211,107,0.18);border-radius:999px;padding:3px 8px;background:rgba(0,0,0,0.2);}
+
+/* NPC */
+.scene-npc { position: absolute; bottom: 10%; right: 12%; z-index: 10; cursor: pointer; text-align: center; transition: transform 0.3s; padding:10px 12px;border-radius:8px;background:rgba(0,0,0,0.18);border:1px solid rgba(255,255,255,0.08); }
+.scene-npc:hover { transform: scale(1.05); }
+.npc-sprite { font-size: 2.2rem; display: block; }
+.npc-name { font-size: 0.55rem; color: rgba(225,210,245,0.75); }
+@media(max-width:768px){.academy-hud{grid-template-columns:1fr;padding:8px 12px 14px}.academy-status,.academy-tabs{justify-self:start;flex-wrap:wrap}.scene-banner{margin-top:118px!important}.skills-grid{position:relative;top:auto;left:auto;right:auto;margin:20px 12px 120px}.training-panel{display:none}.scene{overflow-y:auto}.scene-npc{right:16px;bottom:72px}}
+</style>
+</head>
+<body class="scene-fade-in">
+<div class="scene" id="scene">
+  <div class="scene-bg">
+    <div class="magic-circle"></div>
+    <span class="rune" style="left:15%;top:25%;animation-delay:0s;">✨</span>
+    <span class="rune" style="left:80%;top:35%;animation-delay:2s;">🔮</span>
+    <span class="rune" style="left:25%;top:70%;animation-delay:4s;">⭐</span>
+    <span class="rune" style="left:70%;top:65%;animation-delay:1.5s;">💫</span>
+  </div>
+
+  <!-- 学院HUD -->
+  <div class="academy-hud">
+    <div class="academy-brand">
+      <div class="academy-mark">🏰</div>
+      <div>
+        <div class="academy-title">魔法学院</div>
+        <div class="academy-sub">SPELL HALL · SKILL LOADOUT</div>
+      </div>
+    </div>
+    <div class="academy-status">
+      <span>Lv.<b data-stat="level">1</b></span>
+      <span>🪙 <b data-stat="coins">50</b></span>
+      <span>⚡ <b id="equippedSkillLabel">防御</b></span>
+    </div>
+    <div class="academy-tabs">
+      <span class="academy-tab active">📖 技能学习</span>
+      <a href="magic-test.html" class="academy-tab">🔮 知识测试</a>
+    </div>
+  </div>
+
+  <div class="scene-banner" style="position:relative;z-index:10;margin-top:14px;">
+    <div class="banner-text">魔 法 学 院</div>
+    <div class="banner-sub">古老城堡 · 学习编程咒语掌握战斗技能</div>
+    <div class="banner-line"></div>
+  </div>
+
+  <div class="skills-grid" id="skillsGrid"></div>
+
+  <div class="training-panel">
+    <h3>修炼路线</h3>
+    <p>先在图书馆阅读知识节点，再进入知识测试完成掌握。已掌握的咒语可以在这里装备，用于 Boss 战和竞技场。</p>
+    <div class="training-route">
+      <span>📚 阅读</span>
+      <span>🔮 测试</span>
+      <span>⚡ 装备</span>
+      <span>🐉 实战</span>
+    </div>
+  </div>
+
+  <div class="scene-npc" onclick="GameState.showToast('院长：勤奋修炼才能掌握更强大的咒语！')">
+    <span class="npc-sprite">🧙‍♂️</span><span class="npc-name">魔法院长</span>
+  </div>
+
+  <a href="index.html" class="exit-portal back-to-map">🚪 返回世界地图</a>
+</div>
+<div class="scene-toast" id="game-toast"></div>
+<script src="../js/game-core.js"></script>
+<script>
+function refreshAcademyHUD() {
+  document.querySelector('[data-stat="level"]').textContent = GameState.player.level;
+  document.querySelector('[data-stat="coins"]').textContent = GameState.player.coins;
+  const equipped = GameState.getEquippedSkill();
+  document.getElementById('equippedSkillLabel').textContent = equipped.name;
+}
+
+function renderSkills() {
+  const skills = [
+    { ...SKILL_DB.defense, learned:true, equipped:GameState.player.skill_equipped==='defense' },
+    { ...SKILL_DB.fireball, learned:GameState.player.skills_learned.includes('fireball'), equipped:GameState.player.skill_equipped==='fireball' },
+    { ...SKILL_DB.heal, learned:GameState.player.skills_learned.includes('heal'), equipped:GameState.player.skill_equipped==='heal' },
+    { id:'thunder', name:'雷霆链', icon:'⚡', desc:'对Boss造成连续雷击，答题连击越高伤害越强。', cooldown:45, duration:0, cost:500, locked:true, unlock:'Lv.12 · 完成算法塔试炼' },
+    { id:'icewall', name:'寒冰结界', icon:'❄️', desc:'短时间冻结Boss怒气增长，并降低下一次受到的伤害。', cooldown:60, duration:8, cost:650, locked:true, unlock:'Lv.15 · 掌握数据结构' },
+    { id:'shadowstep', name:'影步闪避', icon:'🌑', desc:'闪避一次Boss反击，成功后获得额外金币奖励。', cooldown:75, duration:0, cost:800, locked:true, unlock:'Lv.18 · 击败线程分身魔' },
+    { id:'meteor', name:'陨星术', icon:'☄️', desc:'终局爆发法术，对Boss造成巨额伤害但冷却极长。', cooldown:120, duration:0, cost:1200, locked:true, unlock:'Lv.25 · 高塔第十层' },
+  ];
+  const grid = document.getElementById('skillsGrid');
+  grid.innerHTML = '';
+  skills.forEach(sk => {
+    const div = document.createElement('div');
+    div.className = 'skill-scroll' + (sk.learned?' learned':'') + (sk.equipped?' equipped-card':'') + (sk.locked?' locked-card':'');
+    let btnHtml = '';
+    if (sk.locked) {
+      btnHtml = '<button class="sk-btn locked">🔒 未解锁</button>';
+    } else if (sk.equipped) {
+      btnHtml = '<button class="sk-btn equipped">✅ 已装备</button>';
+    } else if (sk.learned) {
+      btnHtml = '<button class="sk-btn equip" data-sid="'+sk.id+'">⚡ 装备技能</button>';
+    } else {
+      btnHtml = '<button class="sk-btn learn" data-sid="'+sk.id+'">🪙 '+sk.cost+' 学习</button>';
+    }
+    div.innerHTML = (sk.locked?'<span class="skill-lock">🔒</span>':'')+
+      '<span class="sk-icon">'+sk.icon+'</span>'+
+      '<span class="sk-name">'+sk.name+'</span>'+
+      '<span class="sk-desc">'+sk.desc+'</span>'+
+      '<div class="sk-meta"><span>冷却 '+sk.cooldown+'s</span><span>'+(sk.duration>0?'持续 '+sk.duration+'s':'瞬发')+'</span></div>'+
+      (sk.locked?'<span class="sk-cost">🔒 '+sk.unlock+'</span>':(sk.cost>0?'<span class="sk-cost">🪙 '+sk.cost+'</span>':'<span class="sk-cost">默认技能</span>'))+
+      btnHtml;
+    grid.appendChild(div);
+  });
+  // 绑定事件
+  grid.querySelectorAll('.sk-btn.learn').forEach(b => {
+    b.onclick = () => {
+      const sid = b.dataset.sid;
+      if (GameState.learnSkill(sid)) {
+        GameState.showToast('📖 学会了 '+SKILL_DB[sid].name+'！');
+        refreshAcademyHUD();
+        renderSkills();
+      } else {
+        GameState.showToast('❌ 金币不足或已学习');
+      }
+    };
+  });
+  grid.querySelectorAll('.sk-btn.equip').forEach(b => {
+    b.onclick = () => {
+      GameState.equipSkill(b.dataset.sid);
+      GameState.showToast('⚡ 已装备 '+SKILL_DB[b.dataset.sid].name);
+      refreshAcademyHUD();
+      renderSkills();
+    };
+  });
+}
+refreshAcademyHUD();
+renderSkills();
+</script>
+</body>
+</html>

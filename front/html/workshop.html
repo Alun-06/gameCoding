@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>幻想学院 · 创意工坊</title>
+<link rel="stylesheet" href="../css/game-style.css">
+<link rel="stylesheet" href="../css/game-scene.css">
+<style>
+.scene {
+  min-height: 100vh;
+  overflow: hidden;
+  color: var(--text-primary);
+  background:
+    radial-gradient(circle at 50% 78%, rgba(255, 120, 36, 0.18), transparent 30%),
+    radial-gradient(circle at 24% 24%, rgba(240, 190, 90, 0.1), transparent 24%),
+    radial-gradient(circle at 78% 26%, rgba(78, 200, 220, 0.08), transparent 24%),
+    linear-gradient(180deg, #1a0f08 0%, #130c07 48%, #080604 100%);
+}
+.scene::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(90deg, rgba(255,180,80,0.035) 1px, transparent 1px),
+    linear-gradient(0deg, rgba(255,255,255,0.018) 1px, transparent 1px);
+  background-size: 86px 86px;
+  mask-image: radial-gradient(ellipse at center, #000 0%, transparent 78%);
+}
+.forge-floor {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 34%;
+  pointer-events: none;
+  background:
+    repeating-linear-gradient(90deg, rgba(255,255,255,0.035) 0 1px, transparent 1px 76px),
+    linear-gradient(180deg, rgba(120, 56, 22, 0.22), rgba(8, 5, 3, 0.96));
+  border-top: 2px solid rgba(240,190,90,0.18);
+  box-shadow: inset 0 22px 48px rgba(0,0,0,0.54);
+}
+.forge-glow {
+  position: absolute;
+  left: 50%;
+  bottom: 12%;
+  width: 420px;
+  height: 250px;
+  transform: translateX(-50%);
+  border-radius: 50%;
+  pointer-events: none;
+  background: radial-gradient(ellipse, rgba(255, 126, 38, 0.3), rgba(160, 46, 20, 0.1) 48%, transparent 72%);
+  animation: glowSoft 2s ease-in-out infinite;
+}
+.spark {
+  position: absolute;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: #ffb15f;
+  box-shadow: 0 0 10px rgba(255,160,64,0.8);
+  pointer-events: none;
+  animation: sparkUp 1.8s ease-out infinite;
+}
+@keyframes sparkUp {
+  0% { transform: translateY(0) scale(1); opacity: 1; }
+  100% { transform: translateY(-86px) translateX(18px) scale(0); opacity: 0; }
+}
+.workshop-hud {
+  position: absolute;
+  z-index: 40;
+  top: 14px;
+  left: 18px;
+  right: 18px;
+  display: grid;
+  grid-template-columns: minmax(230px, 1fr) minmax(360px, 1.35fr) minmax(230px, 1fr);
+  gap: 12px;
+}
+.hud-panel {
+  border: 1px solid rgba(240,190,90,0.25);
+  border-radius: 8px;
+  background: linear-gradient(180deg, rgba(35, 20, 12, 0.94), rgba(10, 7, 5, 0.88));
+  box-shadow: 0 12px 28px rgba(0,0,0,0.38), inset 0 1px rgba(255,255,255,0.04);
+  padding: 10px 12px;
+}
+.workshop-title {
+  color: #ffd88a;
+  font-size: 1.04rem;
+  text-shadow: 0 0 18px rgba(240,190,90,0.34);
+}
+.workshop-sub {
+  margin-top: 4px;
+  color: var(--text-dim);
+  font-size: 0.54rem;
+}
+.craft-status {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+.craft-pill {
+  border-radius: 6px;
+  background: rgba(255,255,255,0.04);
+  border: 1px solid rgba(255,255,255,0.08);
+  padding: 7px 8px;
+  color: #ffe4ad;
+  font-size: 0.62rem;
+}
+.craft-pill span {
+  display: block;
+  margin-top: 2px;
+  color: var(--text-dim);
+  font-size: 0.48rem;
+}
+.hud-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.hud-btn {
+  min-height: 38px;
+  padding: 0 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 6px;
+  border: 1px solid rgba(240,190,90,0.34);
+  background: rgba(240,190,90,0.08);
+  color: #f7d887;
+  font-size: 0.62rem;
+  text-decoration: none;
+}
+.workshop-layout {
+  position: absolute;
+  z-index: 12;
+  left: 4%;
+  right: 4%;
+  top: 108px;
+  bottom: 28px;
+  display: grid;
+  grid-template-columns: minmax(430px, 1.1fr) minmax(360px, 0.9fr);
+  gap: 18px;
+}
+.game-panel {
+  border: 1px solid rgba(240,190,90,0.22);
+  border-radius: 8px;
+  background: linear-gradient(180deg, rgba(30, 19, 13, 0.92), rgba(8, 6, 5, 0.88));
+  box-shadow: 0 16px 38px rgba(0,0,0,0.38), inset 0 1px rgba(255,255,255,0.035);
+  padding: 14px;
+  overflow: hidden;
+}
+.panel-title {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  color: #ffd88a;
+  font-size: 0.74rem;
+  margin-bottom: 12px;
+}
+.panel-title span {
+  color: var(--text-dim);
+  font-size: 0.52rem;
+}
+.project-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.project-card {
+  position: relative;
+  min-height: 166px;
+  border-radius: 8px;
+  border: 1px solid rgba(255,255,255,0.1);
+  background:
+    radial-gradient(circle at 50% 0%, rgba(240,190,90,0.13), transparent 42%),
+    rgba(255,255,255,0.035);
+  padding: 12px;
+  cursor: pointer;
+  overflow: hidden;
+}
+.project-card.active {
+  border-color: rgba(240,190,90,0.52);
+  box-shadow: 0 0 26px rgba(240,190,90,0.12), inset 0 0 20px rgba(240,190,90,0.05);
+}
+.project-card.locked {
+  filter: grayscale(0.85);
+  opacity: 0.56;
+}
+.project-tier {
+  position: absolute;
+  right: 10px;
+  top: 10px;
+  color: #9fe9ff;
+  font-size: 0.48rem;
+}
+.project-icon {
+  width: 46px;
+  height: 46px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 10px;
+  color: #ffe19a;
+  background: rgba(240,190,90,0.11);
+  border: 1px solid rgba(240,190,90,0.24);
+  font-size: 0.72rem;
+}
+.project-name {
+  color: #f4dfb0;
+  font-size: 0.66rem;
+  line-height: 1.35;
+}
+.project-stack {
+  margin-top: 6px;
+  color: var(--text-dim);
+  font-size: 0.5rem;
+}
+.project-reward {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 12px;
+  color: #ffd88a;
+  font-size: 0.52rem;
+}
+.right-stack {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  gap: 18px;
+  min-height: 0;
+}
+.forge-core {
+  min-height: 228px;
+  position: relative;
+  border-radius: 8px;
+  border: 1px solid rgba(240,190,90,0.16);
+  background:
+    radial-gradient(circle at 50% 58%, rgba(255,120,36,0.22), transparent 42%),
+    linear-gradient(180deg, rgba(255,255,255,0.02), transparent);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.anvil {
+  width: 142px;
+  height: 86px;
+  position: relative;
+  border-radius: 16px 16px 10px 10px;
+  background: linear-gradient(180deg, #6d7380, #2c3038);
+  box-shadow: 0 20px 34px rgba(0,0,0,0.42), 0 0 34px rgba(255,120,36,0.2);
+}
+.anvil::before {
+  content: "";
+  position: absolute;
+  left: -34px;
+  top: 18px;
+  width: 62px;
+  height: 28px;
+  border-radius: 18px 0 0 18px;
+  background: #555d68;
+}
+.anvil::after {
+  content: "";
+  position: absolute;
+  right: -26px;
+  top: 24px;
+  width: 44px;
+  height: 18px;
+  border-radius: 0 12px 12px 0;
+  background: #555d68;
+}
+.selected-name {
+  color: #ffe19a;
+  font-size: 0.84rem;
+  margin-bottom: 8px;
+}
+.selected-desc {
+  color: var(--text-dim);
+  font-size: 0.56rem;
+  line-height: 1.55;
+}
+.require-list {
+  display: grid;
+  gap: 8px;
+  margin: 12px 0;
+}
+.require-item {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  border-radius: 6px;
+  background: rgba(255,255,255,0.035);
+  border: 1px solid rgba(255,255,255,0.07);
+  padding: 8px 10px;
+  color: var(--text-dim);
+  font-size: 0.52rem;
+}
+.require-item b {
+  color: #f4dfb0;
+}
+.skill-list {
+  display: grid;
+  gap: 8px;
+}
+.skill-row {
+  display: grid;
+  grid-template-columns: 62px 1fr 36px;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.52rem;
+}
+.skill-row span:first-child {
+  color: var(--text-secondary);
+}
+.skill-bar {
+  height: 7px;
+  border-radius: 999px;
+  background: rgba(0,0,0,0.34);
+  overflow: hidden;
+}
+.skill-fill {
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #d85b5b, #f0c85a);
+}
+.skill-lv {
+  color: #ffd88a;
+  text-align: right;
+}
+@media (max-width: 980px) {
+  .scene {
+    min-height: auto;
+    overflow: auto;
+    padding: 12px;
+  }
+  .workshop-hud,
+  .workshop-layout {
+    position: relative;
+    top: auto;
+    left: auto;
+    right: auto;
+    bottom: auto;
+    grid-template-columns: 1fr;
+  }
+  .workshop-hud {
+    margin-bottom: 14px;
+  }
+  .workshop-layout {
+    margin-bottom: 72px;
+  }
+  .forge-floor,
+  .forge-glow,
+  .spark {
+    display: none;
+  }
+  .craft-status,
+  .project-grid {
+    grid-template-columns: 1fr;
+  }
+}
+</style>
+</head>
+<body class="scene-fade-in">
+<div class="scene">
+  <div class="forge-floor"></div>
+  <div class="forge-glow"></div>
+  <span class="spark" style="left:48%;bottom:34%;"></span>
+  <span class="spark" style="left:51%;bottom:36%;animation-delay:.4s;"></span>
+  <span class="spark" style="left:50%;bottom:32%;animation-delay:.8s;"></span>
+
+  <header class="workshop-hud">
+    <div class="hud-panel">
+      <div class="workshop-title">创意工坊</div>
+      <div class="workshop-sub">项目锻造 · 实战委托 · 技能熟练度</div>
+    </div>
+    <div class="hud-panel craft-status">
+      <div class="craft-pill">初级锻造师<span>工坊等级</span></div>
+      <div class="craft-pill"><span data-stat="level">1</span> 级<span>冒险等级</span></div>
+      <div class="craft-pill"><span data-stat="coins">0</span> 金币<span>当前资源</span></div>
+      <div class="craft-pill">45%<span>熟练度</span></div>
+    </div>
+    <div class="hud-panel hud-actions">
+      <a class="hud-btn" href="ai-lab.html">AI 实验室</a>
+      <a class="hud-btn" href="index.html">返回地图</a>
+    </div>
+  </header>
+
+  <main class="workshop-layout">
+    <section class="game-panel">
+      <div class="panel-title">项目委托板 <span>选择一个项目查看需求</span></div>
+      <div class="project-grid" id="projectGrid"></div>
+    </section>
+
+    <aside class="right-stack">
+      <section class="game-panel">
+        <div class="panel-title">锻造炉 <span id="forgeState">等待委托</span></div>
+        <div class="forge-core"><div class="anvil"></div></div>
+      </section>
+      <section class="game-panel">
+        <div class="panel-title">委托详情 <span id="selectedTier">A级</span></div>
+        <div class="selected-name" id="selectedName"></div>
+        <div class="selected-desc" id="selectedDesc"></div>
+        <div class="require-list" id="requireList"></div>
+        <button class="scene-btn emerald" onclick="forgeProject()">开始锻造</button>
+        <div class="panel-title" style="margin-top:16px;">技能墙 <span>当前成长方向</span></div>
+        <div class="skill-list" id="skillList"></div>
+      </section>
+    </aside>
+  </main>
+</div>
+
+<div class="scene-toast" id="game-toast"></div>
+<script src="../js/game-core.js"></script>
+<script>
+const PROJECTS = [
+  { id:'student', tier:'A', icon:'SYS', name:'学生管理系统', stack:'Spring Boot + Vue', desc:'完成登录、学生档案、成绩管理和权限控制，适合作为全栈入门项目。', exp:500, coins:200, gems:0, req:['CRUD 基础','表单校验','接口联调'], locked:false },
+  { id:'crawler', tier:'A+', icon:'BOT', name:'网络爬虫实战', stack:'Python Scrapy', desc:'采集公开网页数据，完成解析、清洗、存储和异常处理。', exp:800, coins:350, gems:0, req:['HTTP 基础','XPath/CSS 选择器','数据清洗'], locked:false },
+  { id:'mall', tier:'S', icon:'SHOP', name:'电商平台', stack:'全栈实战', desc:'商品、购物车、订单、支付模拟、后台管理一体化的大型项目。', exp:2000, coins:800, gems:5, req:['数据库设计','状态管理','订单流程'], locked:false },
+  { id:'chatbot', tier:'S', icon:'AI', name:'智能聊天机器人', stack:'AI API + 前端', desc:'接入 AI 对话能力，完成提示词、会话记录和角色化回复。', exp:1500, coins:600, gems:2, req:['API 调用','上下文管理','错误处理'], locked:false },
+  { id:'game', tier:'SS', icon:'GAME', name:'答题 RPG 小游戏', stack:'Canvas / DOM', desc:'把学习题目做成战斗关卡，包含角色、怪物、奖励和成长系统。', exp:2600, coins:1000, gems:8, req:['状态机','动画反馈','关卡设计'], locked:true },
+  { id:'deploy', tier:'SS', icon:'OPS', name:'云端部署挑战', stack:'Docker + CI/CD', desc:'把项目部署到云端，配置持续集成、环境变量和健康检查。', exp:3000, coins:1200, gems:10, req:['Linux 基础','Dockerfile','部署排错'], locked:true }
+];
+
+const SKILLS = [
+  { name:'Java', value:78, lv:5, color:'linear-gradient(90deg,#d85b5b,#f0a35a)' },
+  { name:'算法', value:45, lv:3, color:'linear-gradient(90deg,#4ec8c8,#4ec86a)' },
+  { name:'Web', value:32, lv:2, color:'linear-gradient(90deg,#4e8ec8,#9b6cff)' },
+  { name:'Python', value:18, lv:1, color:'linear-gradient(90deg,#4ec8c8,#4e8ec8)' },
+  { name:'Spring', value:22, lv:2, color:'linear-gradient(90deg,#8bc84e,#4ec86a)' }
+];
+
+let selectedProject = PROJECTS[0];
+
+function toastWorkshop(text) {
+  if (window.GameState && GameState.showToast) GameState.showToast(text);
+}
+
+function renderProjects() {
+  document.getElementById('projectGrid').innerHTML = PROJECTS.map(project => `
+    <article class="project-card ${project.id === selectedProject.id ? 'active' : ''} ${project.locked ? 'locked' : ''}" onclick="selectProject('${project.id}')">
+      <div class="project-tier">${project.locked ? 'LOCKED' : project.tier}</div>
+      <div class="project-icon">${project.locked ? '锁' : project.icon}</div>
+      <div class="project-name">${project.name}</div>
+      <div class="project-stack">${project.stack}</div>
+      <div class="project-reward">奖励 ${project.exp} EXP · ${project.coins} 金币${project.gems ? ` · ${project.gems} 宝石` : ''}</div>
+    </article>
+  `).join('');
+}
+
+function renderSelected() {
+  document.getElementById('selectedTier').textContent = `${selectedProject.tier} 级委托`;
+  document.getElementById('selectedName').textContent = selectedProject.name;
+  document.getElementById('selectedDesc').textContent = selectedProject.desc;
+  document.getElementById('forgeState').textContent = selectedProject.locked ? '委托锁定' : '可锻造';
+  document.getElementById('requireList').innerHTML = selectedProject.req.map((req, index) => `
+    <div class="require-item"><b>需求 ${index + 1}</b><span>${req}</span></div>
+  `).join('');
+}
+
+function renderSkills() {
+  document.getElementById('skillList').innerHTML = SKILLS.map(skill => `
+    <div class="skill-row">
+      <span>${skill.name}</span>
+      <div class="skill-bar"><div class="skill-fill" style="width:${skill.value}%;background:${skill.color};"></div></div>
+      <div class="skill-lv">Lv.${skill.lv}</div>
+    </div>
+  `).join('');
+}
+
+function selectProject(id) {
+  const project = PROJECTS.find(item => item.id === id);
+  if (!project) return;
+  if (project.locked) {
+    toastWorkshop('该高级委托还未解锁，先完成前面的项目提升工坊等级。');
+    return;
+  }
+  selectedProject = project;
+  renderProjects();
+  renderSelected();
+}
+
+function forgeProject() {
+  if (selectedProject.locked) {
+    toastWorkshop('这个委托暂时还不能锻造。');
+    return;
+  }
+  if (window.GameState && GameState.addExp) GameState.addExp(selectedProject.exp);
+  if (window.GameState && GameState.addCoins) GameState.addCoins(selectedProject.coins);
+  if (selectedProject.gems && window.GameState && GameState.addGems) GameState.addGems(selectedProject.gems);
+  toastWorkshop(`${selectedProject.name}锻造完成：+${selectedProject.exp} EXP +${selectedProject.coins} 金币${selectedProject.gems ? ' +' + selectedProject.gems + ' 宝石' : ''}`);
+  if (window.GameState && GameState.updateUI) GameState.updateUI();
+}
+
+if (window.GameState && GameState.load) {
+  GameState.load();
+  GameState.updateUI();
+}
+renderProjects();
+renderSelected();
+renderSkills();
+</script>
+</body>
+</html>

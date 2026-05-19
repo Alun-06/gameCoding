@@ -1,0 +1,674 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>幻想学院 · 角色档案</title>
+<link rel="stylesheet" href="../css/game-style.css">
+<link rel="stylesheet" href="../css/game-scene.css">
+<style>
+.scene {
+  min-height: 100vh;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 22% 24%, rgba(255, 153, 70, 0.12), transparent 25%),
+    radial-gradient(circle at 78% 18%, rgba(78, 200, 220, 0.1), transparent 28%),
+    linear-gradient(180deg, #18110e 0%, #120f12 46%, #09090d 100%);
+  color: var(--text-primary);
+}
+.scene::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(90deg, rgba(255,255,255,0.03) 1px, transparent 1px),
+    linear-gradient(0deg, rgba(255,255,255,0.025) 1px, transparent 1px);
+  background-size: 72px 72px;
+  mask-image: radial-gradient(ellipse at center, #000 0%, transparent 78%);
+}
+.room-floor {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 31%;
+  background:
+    linear-gradient(90deg, rgba(255,255,255,0.04) 1px, transparent 1px),
+    linear-gradient(180deg, rgba(136, 83, 40, 0.32), rgba(35, 22, 17, 0.9));
+  background-size: 58px 100%;
+  border-top: 2px solid rgba(240, 190, 90, 0.16);
+  box-shadow: inset 0 24px 42px rgba(0,0,0,0.42);
+  pointer-events: none;
+}
+.fire-aura {
+  position: absolute;
+  left: 34%;
+  bottom: 5%;
+  width: 250px;
+  height: 190px;
+  border-radius: 50%;
+  background: radial-gradient(ellipse, rgba(255, 134, 45, 0.24), rgba(210, 57, 24, 0.08) 42%, transparent 70%);
+  filter: blur(2px);
+  animation: glowSoft 2.4s ease-in-out infinite;
+  pointer-events: none;
+}
+.window {
+  position: absolute;
+  width: 96px;
+  height: 124px;
+  border: 3px solid rgba(168, 116, 62, 0.62);
+  border-radius: 6px;
+  background:
+    linear-gradient(90deg, transparent 47%, rgba(168,116,62,0.62) 48%, rgba(168,116,62,0.62) 52%, transparent 53%),
+    linear-gradient(180deg, transparent 48%, rgba(168,116,62,0.62) 49%, rgba(168,116,62,0.62) 52%, transparent 53%),
+    linear-gradient(180deg, #1c3150, #08111d);
+  box-shadow: inset 0 0 28px rgba(78,200,220,0.16), 0 14px 24px rgba(0,0,0,0.36);
+  pointer-events: none;
+}
+.profile-hud {
+  position: absolute;
+  z-index: 30;
+  top: 16px;
+  left: 18px;
+  right: 18px;
+  min-height: 74px;
+  display: grid;
+  grid-template-columns: minmax(220px, 1.15fr) minmax(320px, 1.5fr) minmax(210px, 0.9fr);
+  gap: 12px;
+  align-items: stretch;
+}
+.hud-block {
+  border: 1px solid rgba(240, 190, 90, 0.24);
+  border-radius: 8px;
+  background: linear-gradient(180deg, rgba(19, 21, 29, 0.9), rgba(11, 12, 18, 0.84));
+  box-shadow: 0 10px 28px rgba(0,0,0,0.34), inset 0 1px rgba(255,255,255,0.04);
+  padding: 10px 12px;
+}
+.hud-title {
+  font-size: 1.08rem;
+  color: var(--accent-gold);
+  text-shadow: 0 0 12px rgba(240,190,90,0.32);
+  letter-spacing: 0;
+}
+.hud-sub {
+  margin-top: 4px;
+  font-size: 0.62rem;
+  color: var(--text-dim);
+}
+.hud-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+.hud-stat {
+  min-height: 52px;
+  border-radius: 6px;
+  background: rgba(255,255,255,0.04);
+  border: 1px solid rgba(255,255,255,0.08);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 7px 9px;
+}
+.hud-stat b {
+  font-size: 0.8rem;
+  color: #f4d489;
+}
+.hud-stat span {
+  margin-top: 2px;
+  font-size: 0.5rem;
+  color: var(--text-dim);
+}
+.hud-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.hud-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 38px;
+  padding: 0 12px;
+  border-radius: 6px;
+  border: 1px solid rgba(240, 190, 90, 0.34);
+  background: rgba(240, 190, 90, 0.08);
+  color: #f7d887;
+  text-decoration: none;
+  font-size: 0.66rem;
+}
+.profile-layout {
+  position: absolute;
+  z-index: 12;
+  left: 4%;
+  right: 4%;
+  top: 116px;
+  bottom: 28px;
+  display: grid;
+  grid-template-columns: minmax(260px, 0.82fr) minmax(360px, 1.2fr) minmax(300px, 0.95fr);
+  gap: 18px;
+  align-items: stretch;
+}
+.game-panel {
+  border: 1px solid rgba(240, 190, 90, 0.24);
+  border-radius: 8px;
+  background: linear-gradient(180deg, rgba(25, 23, 24, 0.9), rgba(10, 10, 14, 0.86));
+  box-shadow: 0 18px 42px rgba(0,0,0,0.42), inset 0 1px rgba(255,255,255,0.04);
+  padding: 14px;
+  overflow: hidden;
+}
+.panel-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+  color: var(--accent-gold);
+  font-size: 0.82rem;
+}
+.panel-title span {
+  color: var(--text-dim);
+  font-size: 0.52rem;
+}
+.avatar-panel {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+.avatar-stage {
+  position: relative;
+  flex: 1;
+  min-height: 310px;
+  border-radius: 8px;
+  background:
+    radial-gradient(circle at 50% 42%, rgba(78,200,220,0.14), transparent 42%),
+    linear-gradient(180deg, rgba(19, 34, 48, 0.78), rgba(9, 10, 15, 0.86));
+  border: 1px solid rgba(78,200,220,0.18);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.avatar-stage::before {
+  content: "";
+  position: absolute;
+  width: 190px;
+  height: 190px;
+  border: 1px solid rgba(240,190,90,0.26);
+  border-radius: 50%;
+  box-shadow: 0 0 42px rgba(240,190,90,0.08), inset 0 0 34px rgba(78,200,220,0.08);
+}
+.hero-avatar {
+  position: relative;
+  z-index: 2;
+  width: 152px;
+  height: 196px;
+  border-radius: 72px 72px 18px 18px;
+  background:
+    radial-gradient(circle at 50% 24%, #f2d4ad 0 22%, transparent 23%),
+    linear-gradient(180deg, transparent 0 35%, #3b5f8d 36% 66%, #26283d 67% 100%);
+  border: 3px solid rgba(240,190,90,0.28);
+  box-shadow: 0 22px 38px rgba(0,0,0,0.38), 0 0 46px rgba(78,200,220,0.12);
+}
+.hero-avatar::before,
+.hero-avatar::after {
+  content: "";
+  position: absolute;
+  background: rgba(242, 212, 173, 0.92);
+  width: 24px;
+  height: 62px;
+  top: 82px;
+  border-radius: 14px;
+}
+.hero-avatar::before { left: -18px; transform: rotate(10deg); }
+.hero-avatar::after { right: -18px; transform: rotate(-10deg); }
+.avatar-name {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 12px;
+  display: grid;
+  gap: 4px;
+  text-align: center;
+}
+.avatar-name strong {
+  color: #fff2bb;
+  font-size: 0.98rem;
+}
+.avatar-name span {
+  color: var(--text-dim);
+  font-size: 0.56rem;
+}
+.identity-card {
+  margin-top: 12px;
+}
+.identity-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 7px 0;
+  border-bottom: 1px solid rgba(255,255,255,0.06);
+  font-size: 0.64rem;
+}
+.identity-row span:first-child { color: var(--text-dim); }
+.identity-row span:last-child { color: #f3cf7f; }
+.exp-track {
+  height: 10px;
+  margin-top: 12px;
+  border-radius: 999px;
+  background: rgba(0,0,0,0.35);
+  overflow: hidden;
+  border: 1px solid rgba(255,255,255,0.08);
+}
+.exp-track .fill {
+  height: 100%;
+  width: 0;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #3fd18c, #f0c85a);
+  box-shadow: 0 0 16px rgba(63,209,140,0.42);
+}
+.center-stack {
+  display: grid;
+  grid-template-rows: 1fr auto;
+  gap: 18px;
+}
+.equipment-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+.equip-slot {
+  min-height: 116px;
+  border-radius: 8px;
+  border: 1px solid rgba(255,255,255,0.1);
+  background:
+    radial-gradient(circle at 50% 20%, rgba(240,190,90,0.11), transparent 38%),
+    rgba(255,255,255,0.035);
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+.equip-slot .slot-icon {
+  font-size: 1.7rem;
+  line-height: 1;
+}
+.equip-slot .slot-name {
+  color: #fff0b0;
+  font-size: 0.68rem;
+}
+.equip-slot .slot-desc {
+  color: var(--text-dim);
+  font-size: 0.5rem;
+  line-height: 1.35;
+}
+.battle-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+.battle-stat {
+  min-height: 92px;
+  border-radius: 8px;
+  border: 1px solid rgba(78,200,220,0.18);
+  background: linear-gradient(180deg, rgba(78,200,220,0.08), rgba(255,255,255,0.025));
+  padding: 11px;
+}
+.battle-stat b {
+  display: block;
+  color: #8ff1ff;
+  font-size: 1.05rem;
+  margin-bottom: 5px;
+}
+.battle-stat span {
+  color: var(--text-dim);
+  font-size: 0.52rem;
+}
+.right-stack {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  gap: 18px;
+}
+.mastery-list {
+  display: grid;
+  gap: 9px;
+}
+.mastery-item {
+  display: grid;
+  grid-template-columns: 34px 72px 1fr 38px;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.58rem;
+}
+.mastery-icon {
+  width: 30px;
+  height: 30px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 6px;
+  background: rgba(255,255,255,0.06);
+}
+.mastery-name { color: var(--text-secondary); }
+.mastery-bar {
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(0,0,0,0.32);
+  overflow: hidden;
+}
+.mastery-fill {
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #d85b5b, #f0c85a);
+}
+.mastery-lv { color: #f3cf7f; text-align: right; }
+.calendar-panel {
+  min-height: 0;
+}
+.cal-head {
+  display: flex;
+  justify-content: space-between;
+  color: var(--text-dim);
+  font-size: 0.56rem;
+  margin-bottom: 8px;
+}
+.cal-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 4px;
+  font-size: 0.52rem;
+  text-align: center;
+}
+.cd {
+  min-width: 0;
+  aspect-ratio: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 4px;
+  background: rgba(255,255,255,0.045);
+  color: rgba(255,255,255,0.64);
+}
+.cd.lbl {
+  background: transparent;
+  color: var(--text-dim);
+}
+.cd.studied { background: rgba(78, 200, 106, 0.22); color: #baf7c8; }
+.cd.intense { background: rgba(240, 190, 90, 0.28); color: #ffe29a; }
+.cd.today {
+  border: 1px solid #f05454;
+  box-shadow: 0 0 14px rgba(240,84,84,0.26);
+}
+.map-table {
+  position: absolute;
+  z-index: 11;
+  left: 48%;
+  bottom: 7%;
+  width: 230px;
+  height: 112px;
+  transform: translateX(-50%) rotateX(8deg);
+  border-radius: 8px;
+  border: 1px solid rgba(240,190,90,0.2);
+  background:
+    linear-gradient(145deg, transparent 46%, rgba(78,200,220,0.14) 47%, transparent 50%),
+    linear-gradient(35deg, transparent 50%, rgba(240,190,90,0.12) 51%, transparent 54%),
+    linear-gradient(180deg, #382415, #1e130d);
+  box-shadow: 0 16px 30px rgba(0,0,0,0.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #f3cf7f;
+  font-size: 0.72rem;
+  cursor: pointer;
+}
+.map-table::before {
+  content: "";
+  position: absolute;
+  inset: 16px 24px;
+  border: 1px dashed rgba(240,190,90,0.32);
+  border-radius: 4px;
+}
+.chest {
+  position: absolute;
+  z-index: 12;
+  left: 23%;
+  bottom: 10%;
+  width: 86px;
+  height: 62px;
+  border-radius: 8px 8px 12px 12px;
+  background: linear-gradient(180deg, #9b612e, #4c2814);
+  border: 2px solid rgba(240,190,90,0.46);
+  box-shadow: 0 16px 28px rgba(0,0,0,0.4), 0 0 22px rgba(240,190,90,0.15);
+  cursor: pointer;
+  animation: floatSlow 4s ease-in-out infinite;
+}
+.chest::before {
+  content: "";
+  position: absolute;
+  left: -2px;
+  right: -2px;
+  top: 21px;
+  height: 12px;
+  background: rgba(240,190,90,0.28);
+}
+.chest::after {
+  content: "";
+  position: absolute;
+  left: 35px;
+  top: 23px;
+  width: 16px;
+  height: 18px;
+  border-radius: 3px;
+  background: #f1c75f;
+}
+@media (max-width: 980px) {
+  .scene { min-height: auto; overflow: auto; padding: 12px; }
+  .profile-hud,
+  .profile-layout {
+    position: relative;
+    top: auto;
+    left: auto;
+    right: auto;
+    bottom: auto;
+    grid-template-columns: 1fr;
+  }
+  .profile-hud { margin-bottom: 14px; }
+  .hud-stats,
+  .battle-stats,
+  .equipment-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .room-floor,
+  .fire-aura,
+  .window,
+  .map-table,
+  .chest { display: none; }
+}
+</style>
+</head>
+<body class="scene-fade-in">
+<div class="scene">
+  <div class="room-floor"></div>
+  <div class="fire-aura"></div>
+  <div class="window" style="left:8%;top:18%;"></div>
+  <div class="window" style="right:8%;top:17%;"></div>
+
+  <header class="profile-hud">
+    <div class="hud-block">
+      <div class="hud-title">角色档案室</div>
+      <div class="hud-sub">冒险者小屋 · 战斗记录 · 装备整备</div>
+    </div>
+    <div class="hud-block hud-stats">
+      <div class="hud-stat"><b>Lv.<span data-stat="level">1</span></b><span>当前等级</span></div>
+      <div class="hud-stat"><b data-stat="title">见习学徒</b><span>冒险称号</span></div>
+      <div class="hud-stat"><b><span data-stat="coins">0</span></b><span>金币</span></div>
+      <div class="hud-stat"><b><span data-stat="gems">0</span></b><span>宝石</span></div>
+    </div>
+    <div class="hud-block hud-actions">
+      <a class="hud-btn" href="magic-academy.html">技能大厅</a>
+      <a class="hud-btn" href="index.html">返回地图</a>
+    </div>
+  </header>
+
+  <main class="profile-layout">
+    <section class="game-panel avatar-panel">
+      <div class="panel-title">冒险者镜像 <span>点击查看装备提示</span></div>
+      <div class="avatar-stage" onclick="showProfileToast('装备会影响生命、攻击和经验收益。')">
+        <div class="hero-avatar"></div>
+        <div class="avatar-name">
+          <strong data-stat="name">冒险者</strong>
+          <span>幻想学院注册学员</span>
+        </div>
+      </div>
+      <div class="identity-card">
+        <div class="identity-row"><span>称号</span><span data-stat="title">见习学徒</span></div>
+        <div class="identity-row"><span>击败 Boss</span><span id="bossCount">0</span></div>
+        <div class="identity-row"><span>已学技能</span><span id="skillCount">1</span></div>
+        <div class="identity-row"><span>成就进度</span><span id="achievementCount">0/48</span></div>
+        <div class="exp-track"><div class="fill" id="expFill"></div></div>
+        <div class="identity-row"><span>经验值</span><span><i data-stat="exp">0</i>/<i data-stat="expToNext">100</i> EXP</span></div>
+      </div>
+    </section>
+
+    <section class="center-stack">
+      <div class="game-panel">
+        <div class="panel-title">装备槽位 <span id="equipHint">未装备的槽位会显示为封印状态</span></div>
+        <div class="equipment-grid" id="equipmentGrid"></div>
+      </div>
+      <div class="game-panel">
+        <div class="panel-title">战斗面板 <span>由等级与装备实时计算</span></div>
+        <div class="battle-stats">
+          <div class="battle-stat"><b id="hpStat">0</b><span>最大生命</span></div>
+          <div class="battle-stat"><b id="atkStat">0</b><span>基础攻击</span></div>
+          <div class="battle-stat"><b id="skillStat">防御</b><span>当前技能</span></div>
+        </div>
+      </div>
+    </section>
+
+    <aside class="right-stack">
+      <section class="game-panel">
+        <div class="panel-title">技能熟练度 <span>学习路线概览</span></div>
+        <div class="mastery-list" id="masteryList"></div>
+      </section>
+      <section class="game-panel calendar-panel">
+        <div class="panel-title">本月冒险记录 <span>训练热度</span></div>
+        <div class="cal-head"><span id="calendarMonth">2026 年 5 月</span><span>绿色为已训练，金色为高强度</span></div>
+        <div class="cal-grid" id="calendarGrid"></div>
+      </section>
+    </aside>
+  </main>
+
+  <div class="chest" onclick="showProfileToast('宝箱提示：挑战 Boss 和商店购买可以获得更多装备。')"></div>
+  <div class="map-table" onclick="showProfileToast('地图已经标记：图书馆、竞技场、Boss 塔、魔法学院。')">学院作战地图</div>
+</div>
+
+<div class="scene-toast" id="game-toast"></div>
+<script src="../js/game-core.js"></script>
+<script>
+function showProfileToast(text) {
+  if (window.GameState && GameState.showToast) GameState.showToast(text);
+}
+
+const SLOT_META = [
+  { id: 'accessory', name: '饰品', icon: '◇' },
+  { id: 'hands', name: '手部', icon: '✦' },
+  { id: 'feet', name: '足部', icon: '⌁' },
+  { id: 'back', name: '背部', icon: '◆' },
+  { id: 'gem', name: '宝石', icon: '✧' },
+  { id: 'skill', name: '战技', icon: '✹' }
+];
+
+const MASTERY = [
+  { icon: 'J', name: 'Java', value: 78, lv: 5, color: 'linear-gradient(90deg,#d85b5b,#f0a35a)' },
+  { icon: 'A', name: '算法', value: 45, lv: 3, color: 'linear-gradient(90deg,#4ec8c8,#4ec86a)' },
+  { icon: 'W', name: 'Web', value: 32, lv: 2, color: 'linear-gradient(90deg,#4e8ec8,#9b6cff)' },
+  { icon: 'P', name: 'Python', value: 18, lv: 1, color: 'linear-gradient(90deg,#4ec8c8,#4e8ec8)' },
+  { icon: 'S', name: 'Spring', value: 22, lv: 2, color: 'linear-gradient(90deg,#8bc84e,#4ec86a)' },
+  { icon: 'AI', name: 'AI/ML', value: 10, lv: 1, color: 'linear-gradient(90deg,#d36bd3,#4e6ec8)' }
+];
+
+function safePlayer() {
+  return (window.GameState && GameState.player) ? GameState.player : {};
+}
+
+function renderEquipment() {
+  const p = safePlayer();
+  const slots = p.equipment_slots || {};
+  const grid = document.getElementById('equipmentGrid');
+  const equippedSkill = window.GameState && GameState.getEquippedSkill ? GameState.getEquippedSkill() : null;
+  grid.innerHTML = SLOT_META.map(slot => {
+    let item = null;
+    if (slot.id === 'skill') {
+      item = equippedSkill ? { icon: equippedSkill.icon || slot.icon, name: equippedSkill.name, desc: equippedSkill.desc || '已装备战技' } : null;
+    } else if (typeof EQUIP_DB !== 'undefined' && slots[slot.id]) {
+      item = EQUIP_DB[slots[slot.id]];
+    }
+    const icon = item ? (item.icon || slot.icon) : '锁';
+    const name = item ? item.name : slot.name + '未装备';
+    const desc = item ? (item.desc || '已激活属性加成') : '完成挑战后可解锁';
+    return `<div class="equip-slot" onclick="showProfileToast('${name}：${desc}')">
+      <div class="slot-icon">${icon}</div>
+      <div class="slot-name">${name}</div>
+      <div class="slot-desc">${desc}</div>
+    </div>`;
+  }).join('');
+}
+
+function renderMastery() {
+  document.getElementById('masteryList').innerHTML = MASTERY.map(item => `
+    <div class="mastery-item">
+      <div class="mastery-icon">${item.icon}</div>
+      <div class="mastery-name">${item.name}</div>
+      <div class="mastery-bar"><div class="mastery-fill" style="width:${item.value}%;background:${item.color};"></div></div>
+      <div class="mastery-lv">Lv.${item.lv}</div>
+    </div>
+  `).join('');
+}
+
+function renderCalendar() {
+  const now = new Date();
+  const year = now.getFullYear();
+  const month = now.getMonth();
+  const today = now.getDate();
+  const firstDay = new Date(year, month, 1).getDay();
+  const days = new Date(year, month + 1, 0).getDate();
+  const weekdays = ['一','二','三','四','五','六','日'];
+  const studied = new Set([1, 2, 4, 6, 7, 9, 11, 13, 16, 18, 21, 24, 27]);
+  const intense = new Set([4, 9, 16, 24]);
+  const cells = weekdays.map(day => `<span class="cd lbl">${day}</span>`);
+  const offset = firstDay === 0 ? 6 : firstDay - 1;
+  for (let i = 0; i < offset; i++) cells.push('<span class="cd"></span>');
+  for (let day = 1; day <= days; day++) {
+    const cls = ['cd'];
+    if (studied.has(day)) cls.push('studied');
+    if (intense.has(day)) cls.push('intense');
+    if (day === today) cls.push('today');
+    cells.push(`<span class="${cls.join(' ')}">${day}</span>`);
+  }
+  document.getElementById('calendarMonth').textContent = `${year} 年 ${month + 1} 月`;
+  document.getElementById('calendarGrid').innerHTML = cells.join('');
+}
+
+function refreshProfile() {
+  if (window.GameState && GameState.load) GameState.load();
+  if (window.GameState && GameState.updateUI) GameState.updateUI();
+  const p = safePlayer();
+  const expToNext = Math.max(1, p.expToNext || 100);
+  const exp = p.exp || 0;
+  document.getElementById('expFill').style.width = `${Math.min(100, Math.round(exp / expToNext * 100))}%`;
+  document.getElementById('bossCount').textContent = (p.boss_defeated || []).length;
+  document.getElementById('skillCount').textContent = (p.skills_learned || []).length;
+  document.getElementById('achievementCount').textContent = `${(p.achievements || []).length}/48`;
+  document.getElementById('hpStat').textContent = window.GameState && GameState.finalHP ? GameState.finalHP() : 0;
+  document.getElementById('atkStat').textContent = window.GameState && GameState.finalATK ? GameState.finalATK() : 0;
+  const skill = window.GameState && GameState.getEquippedSkill ? GameState.getEquippedSkill() : null;
+  document.getElementById('skillStat').textContent = skill ? skill.name : '防御';
+  renderEquipment();
+  renderMastery();
+  renderCalendar();
+}
+
+refreshProfile();
+</script>
+</body>
+</html>

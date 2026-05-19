@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>幻想学院 · AI实验室</title>
+<link rel="stylesheet" href="../css/game-style.css">
+<link rel="stylesheet" href="../css/game-scene.css">
+<style>
+.scene {
+  min-height: 100vh;
+  overflow: hidden;
+  color: var(--text-primary);
+  background:
+    radial-gradient(circle at 32% 30%, rgba(78, 200, 220, 0.16), transparent 28%),
+    radial-gradient(circle at 72% 70%, rgba(160, 120, 255, 0.16), transparent 30%),
+    linear-gradient(180deg, #080a20 0%, #0b1028 48%, #050713 100%);
+}
+.scene::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(90deg, rgba(78,200,220,0.04) 1px, transparent 1px),
+    linear-gradient(0deg, rgba(255,255,255,0.025) 1px, transparent 1px);
+  background-size: 86px 86px;
+  mask-image: radial-gradient(ellipse at center, #000 0%, transparent 78%);
+}
+.lab-floor {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 32%;
+  pointer-events: none;
+  background:
+    repeating-linear-gradient(90deg, rgba(78,200,220,0.06) 0 1px, transparent 1px 74px),
+    linear-gradient(180deg, rgba(26, 36, 70, 0.22), rgba(5, 6, 12, 0.96));
+  border-top: 2px solid rgba(78,200,220,0.18);
+  box-shadow: inset 0 22px 48px rgba(0,0,0,0.54);
+}
+.rune-ring {
+  position: absolute;
+  border-radius: 50%;
+  border: 1px solid rgba(78,200,220,0.16);
+  box-shadow: 0 0 28px rgba(78,200,220,0.08), inset 0 0 24px rgba(160,120,255,0.06);
+  pointer-events: none;
+  animation: floatSlow 6s ease-in-out infinite;
+}
+.lab-hud {
+  position: absolute;
+  z-index: 40;
+  top: 14px;
+  left: 18px;
+  right: 18px;
+  display: grid;
+  grid-template-columns: minmax(230px, 1fr) minmax(360px, 1.35fr) minmax(230px, 1fr);
+  gap: 12px;
+  align-items: stretch;
+}
+.hud-panel {
+  border: 1px solid rgba(78,200,220,0.26);
+  border-radius: 8px;
+  background: linear-gradient(180deg, rgba(12, 18, 38, 0.94), rgba(5, 7, 14, 0.88));
+  box-shadow: 0 12px 28px rgba(0,0,0,0.38), inset 0 1px rgba(255,255,255,0.04);
+  padding: 10px 12px;
+}
+.lab-title {
+  color: #9fe9ff;
+  font-size: 1.04rem;
+  text-shadow: 0 0 18px rgba(78,200,220,0.36);
+}
+.lab-sub {
+  margin-top: 4px;
+  color: var(--text-dim);
+  font-size: 0.54rem;
+}
+.status-strip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+.status-pill {
+  border-radius: 6px;
+  background: rgba(255,255,255,0.04);
+  border: 1px solid rgba(255,255,255,0.08);
+  padding: 7px 8px;
+  color: #dffaff;
+  font-size: 0.62rem;
+}
+.status-pill span {
+  display: block;
+  margin-top: 2px;
+  color: var(--text-dim);
+  font-size: 0.48rem;
+}
+.hud-actions {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 8px;
+}
+.hud-btn {
+  min-height: 38px;
+  padding: 0 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 6px;
+  border: 1px solid rgba(78,200,220,0.34);
+  background: rgba(78,200,220,0.08);
+  color: #c8f6ff;
+  font-size: 0.62rem;
+  text-decoration: none;
+}
+.lab-layout {
+  position: absolute;
+  z-index: 12;
+  left: 4%;
+  right: 4%;
+  top: 108px;
+  bottom: 28px;
+  display: grid;
+  grid-template-columns: minmax(260px, 0.86fr) minmax(340px, 1.05fr) minmax(360px, 1.18fr);
+  gap: 18px;
+  align-items: stretch;
+}
+.game-panel {
+  border: 1px solid rgba(78,200,220,0.22);
+  border-radius: 8px;
+  background: linear-gradient(180deg, rgba(13, 18, 34, 0.92), rgba(5, 7, 13, 0.88));
+  box-shadow: 0 16px 38px rgba(0,0,0,0.38), inset 0 1px rgba(255,255,255,0.035);
+  padding: 14px;
+  overflow: hidden;
+}
+.panel-title {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  color: #9fe9ff;
+  font-size: 0.74rem;
+  margin-bottom: 12px;
+}
+.panel-title span {
+  color: var(--text-dim);
+  font-size: 0.52rem;
+}
+.mentor-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.mentor-core {
+  min-height: 260px;
+  border-radius: 8px;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  background:
+    radial-gradient(circle at 50% 44%, rgba(78,200,220,0.18), transparent 44%),
+    linear-gradient(180deg, rgba(22, 34, 60, 0.72), rgba(7, 9, 16, 0.86));
+  border: 1px solid rgba(78,200,220,0.18);
+}
+.mentor-core::before,
+.mentor-core::after {
+  content: "";
+  position: absolute;
+  border-radius: 50%;
+  border: 1px solid rgba(78,200,220,0.24);
+}
+.mentor-core::before {
+  width: 190px;
+  height: 190px;
+  animation: floatSlow 5s ease-in-out infinite;
+}
+.mentor-core::after {
+  width: 126px;
+  height: 126px;
+  border-color: rgba(160,120,255,0.3);
+  animation: glowSoft 3s ease-in-out infinite;
+}
+.orb {
+  position: relative;
+  z-index: 2;
+  width: 118px;
+  height: 118px;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 34% 30%, rgba(255,255,255,0.58), transparent 18%),
+    radial-gradient(circle, rgba(105, 226, 255, 0.72), rgba(42, 83, 190, 0.72) 56%, rgba(9, 16, 48, 0.94));
+  box-shadow: 0 0 34px rgba(78,200,220,0.46), 0 0 72px rgba(160,120,255,0.24);
+}
+.mentor-name {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 12px;
+  text-align: center;
+  color: #dffaff;
+  font-size: 0.7rem;
+}
+.mentor-desc {
+  color: var(--text-dim);
+  font-size: 0.56rem;
+  line-height: 1.55;
+}
+.quick-grid {
+  display: grid;
+  gap: 8px;
+}
+.quick-btn {
+  min-height: 42px;
+  border-radius: 6px;
+  border: 1px solid rgba(255,255,255,0.08);
+  background: rgba(255,255,255,0.04);
+  color: rgba(230,245,255,0.82);
+  font-family: var(--font-game);
+  font-size: 0.56rem;
+  text-align: left;
+  padding: 0 10px;
+  cursor: pointer;
+}
+.quick-btn:hover {
+  border-color: rgba(78,200,220,0.38);
+  background: rgba(78,200,220,0.08);
+}
+.alchemy-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 12px;
+}
+.potion-card {
+  min-height: 104px;
+  border-radius: 8px;
+  border: 1px solid rgba(240,190,90,0.18);
+  background: radial-gradient(circle at 50% 0%, rgba(240,190,90,0.12), transparent 42%), rgba(255,255,255,0.035);
+  padding: 10px;
+  cursor: pointer;
+}
+.potion-icon {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 8px;
+  color: #ffe19a;
+  background: rgba(240,190,90,0.11);
+  border: 1px solid rgba(240,190,90,0.24);
+}
+.potion-name {
+  color: #f3d084;
+  font-size: 0.58rem;
+}
+.potion-desc {
+  margin-top: 5px;
+  color: var(--text-dim);
+  font-size: 0.48rem;
+  line-height: 1.35;
+}
+.chat-panel {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  min-height: 0;
+}
+.chat-pane {
+  min-height: 0;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+.msg {
+  margin-bottom: 10px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  font-size: 0.66rem;
+  line-height: 1.55;
+  border: 1px solid rgba(255,255,255,0.08);
+}
+.msg.ai {
+  background: rgba(78,200,220,0.08);
+  border-color: rgba(78,200,220,0.2);
+  color: #c8f3ff;
+}
+.msg.user {
+  margin-left: 28px;
+  background: rgba(240,190,90,0.07);
+  border-color: rgba(240,190,90,0.18);
+  color: #f2dfb6;
+}
+.sender {
+  margin-bottom: 3px;
+  color: var(--text-dim);
+  font-size: 0.5rem;
+}
+.chat-input-area {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(255,255,255,0.08);
+}
+.chat-input-area input {
+  min-width: 0;
+  height: 42px;
+  padding: 0 12px;
+  border-radius: 6px;
+  border: 1px solid rgba(78,200,220,0.28);
+  background: rgba(3, 6, 16, 0.82);
+  color: #dffaff;
+  outline: none;
+  font-family: var(--font-body);
+}
+.chat-input-area input:focus {
+  border-color: rgba(78,200,220,0.58);
+  box-shadow: 0 0 16px rgba(78,200,220,0.12);
+}
+@media (max-width: 980px) {
+  .scene {
+    min-height: auto;
+    overflow: auto;
+    padding: 12px;
+  }
+  .lab-hud,
+  .lab-layout {
+    position: relative;
+    top: auto;
+    left: auto;
+    right: auto;
+    bottom: auto;
+    grid-template-columns: 1fr;
+  }
+  .lab-hud {
+    margin-bottom: 14px;
+  }
+  .lab-layout {
+    margin-bottom: 72px;
+  }
+  .lab-floor,
+  .rune-ring {
+    display: none;
+  }
+  .status-strip,
+  .alchemy-grid {
+    grid-template-columns: 1fr;
+  }
+}
+</style>
+</head>
+<body class="scene-fade-in">
+<div class="scene">
+  <div class="lab-floor"></div>
+  <div class="rune-ring" style="left:16%;top:30%;width:220px;height:220px;"></div>
+  <div class="rune-ring" style="right:18%;bottom:18%;width:180px;height:180px;animation-delay:1.4s;"></div>
+
+  <header class="lab-hud">
+    <div class="hud-panel">
+      <div class="lab-title">AI 魔导实验室</div>
+      <div class="lab-sub">Merlin 核心 · 问答解析 · 知识炼金</div>
+    </div>
+    <div class="hud-panel status-strip">
+      <div class="status-pill">在线<span>导师核心</span></div>
+      <div class="status-pill">+5 EXP<span>每次问答</span></div>
+      <div class="status-pill"><span data-stat="level">1</span> 级<span>你的等级</span></div>
+      <div class="status-pill"><span data-stat="coins">0</span> 金币<span>当前资源</span></div>
+    </div>
+    <div class="hud-panel hud-actions">
+      <a class="hud-btn" href="library.html">图书馆</a>
+      <a class="hud-btn" href="index.html">返回地图</a>
+    </div>
+  </header>
+
+  <main class="lab-layout">
+    <section class="game-panel mentor-card">
+      <div class="panel-title">导师核心 <span>点击水晶建立连接</span></div>
+      <div class="mentor-core" onclick="talkToMerlin()">
+        <div class="orb"></div>
+        <div class="mentor-name">Merlin · 全能 AI 导师</div>
+      </div>
+      <div class="mentor-desc">擅长 Java、算法、项目实战、学习规划和代码思路拆解。每一次有效提问都会给角色少量经验奖励。</div>
+    </section>
+
+    <section class="game-panel">
+      <div class="panel-title">指令台 <span>快速发起训练</span></div>
+      <div class="quick-grid">
+        <button class="quick-btn" onclick="quickAsk('帮我用游戏化方式解释 Java 面向对象。')">面向对象讲解</button>
+        <button class="quick-btn" onclick="quickAsk('给我一道适合当前阶段的算法训练题。')">生成算法训练</button>
+        <button class="quick-btn" onclick="quickAsk('帮我规划今天 30 分钟的学习路线。')">今日学习路线</button>
+        <button class="quick-btn" onclick="quickAsk('我写项目时总卡住，帮我拆解一个项目开发流程。')">项目流程拆解</button>
+      </div>
+      <div class="panel-title" style="margin-top:16px;">知识炼金 <span>点击获得少量奖励</span></div>
+      <div class="alchemy-grid">
+        <div class="potion-card" onclick="claimPotion('知识药剂', 10)">
+          <div class="potion-icon">EXP</div>
+          <div class="potion-name">知识药剂</div>
+          <div class="potion-desc">获得 10 点经验。</div>
+        </div>
+        <div class="potion-card" onclick="claimPotion('智慧精华', 15)">
+          <div class="potion-icon">+</div>
+          <div class="potion-name">智慧精华</div>
+          <div class="potion-desc">获得 15 点经验。</div>
+        </div>
+        <div class="potion-card" onclick="quickAsk('请按代码审查的方式帮我检查这段代码。')">
+          <div class="potion-icon">CODE</div>
+          <div class="potion-name">代码审查</div>
+          <div class="potion-desc">生成一次审查提示。</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="game-panel chat-panel">
+      <div class="panel-title">魔导通信 <span id="chatStatus">连接稳定</span></div>
+      <div class="chat-pane" id="chatPane">
+        <div class="msg ai">
+          <div class="sender">Merlin</div>
+          欢迎来到 AI 魔导实验室。你可以直接输入问题，也可以从指令台选择一个训练任务。我会把知识拆成可以通关的步骤。
+        </div>
+      </div>
+      <div class="chat-input-area">
+        <input type="text" id="chatInput" placeholder="输入你的问题..." onkeypress="if(event.key==='Enter')sendMsg()">
+        <button class="scene-btn cyan" onclick="sendMsg()">发送</button>
+      </div>
+    </section>
+  </main>
+</div>
+
+<div class="scene-toast" id="game-toast"></div>
+<script src="../js/game-core.js"></script>
+<script>
+const replies = [
+  '这个问题可以拆成三步：先理解核心概念，再看一个小例子，最后做一次练习。把它当作解锁新技能会更容易记住。',
+  '我建议先抓住主线：它解决什么问题、输入输出是什么、常见坑在哪里。弄清这三点，再写代码会稳很多。',
+  '可以。我们用任务卡的方式来学：第一关看定义，第二关改例子，第三关自己复现，最后用一道题检验。',
+  '这个知识点像战斗里的连招，不是背下来就结束，而是要知道什么时候使用、和哪些概念配合。'
+];
+const tips = [
+  '提示：问得越具体，回答越容易变成可执行任务。',
+  '提示：可以把报错、代码片段、你卡住的位置一起发给 Merlin。',
+  '提示：完成一次问答会获得少量经验，适合每天热身。'
+];
+
+function addMessage(type, sender, text) {
+  const pane = document.getElementById('chatPane');
+  const div = document.createElement('div');
+  div.className = `msg ${type}`;
+  div.innerHTML = `<div class="sender">${sender}</div>${text}`;
+  pane.appendChild(div);
+  pane.scrollTop = pane.scrollHeight;
+}
+
+function rewardExp(amount, text) {
+  if (window.GameState && GameState.addExp) GameState.addExp(amount);
+  if (window.GameState && GameState.showToast) GameState.showToast(text);
+  if (window.GameState && GameState.updateUI) GameState.updateUI();
+}
+
+function sendMsg() {
+  const input = document.getElementById('chatInput');
+  const text = input.value.trim();
+  if (!text) return;
+  addMessage('user', '你', text);
+  input.value = '';
+  document.getElementById('chatStatus').textContent = '解析中...';
+  setTimeout(() => {
+    const reply = replies[Math.floor(Math.random() * replies.length)];
+    const tip = Math.random() > 0.55 ? `<br><br>${tips[Math.floor(Math.random() * tips.length)]}` : '';
+    addMessage('ai', 'Merlin', reply + tip);
+    document.getElementById('chatStatus').textContent = '连接稳定';
+    rewardExp(5, '问答完成：+5 EXP');
+  }, 650 + Math.random() * 700);
+}
+
+function quickAsk(text) {
+  document.getElementById('chatInput').value = text;
+  sendMsg();
+}
+
+function talkToMerlin() {
+  addMessage('ai', 'Merlin', '水晶核心已连接。今天想训练 Java、算法、项目实战，还是让我们一起拆一个报错？');
+  rewardExp(3, 'Merlin 建立连接：+3 EXP');
+}
+
+function claimPotion(name, exp) {
+  rewardExp(exp, `${name} 已使用：+${exp} EXP`);
+}
+
+if (window.GameState && GameState.load) {
+  GameState.load();
+  GameState.updateUI();
+}
+</script>
+</body>
+</html>

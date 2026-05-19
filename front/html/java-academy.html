@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>幻想学院 · Java学院</title>
+<link rel="stylesheet" href="../css/game-style.css">
+<link rel="stylesheet" href="../css/game-scene.css">
+<style>
+/* === 城堡图书馆场景 === */
+.scene {
+  background:
+    /* 石墙纹理 */
+    radial-gradient(ellipse at 20% 30%, #2a2418 0%, transparent 50%),
+    radial-gradient(ellipse at 80% 20%, #1e1a12 0%, transparent 45%),
+    radial-gradient(ellipse at 50% 70%, #1a160e 0%, transparent 55%),
+    /* 地面 */
+    linear-gradient(180deg, #1a160e 0%, #17130c 50%, #14100a 100%);
+}
+/* 石柱 */
+.pillar {
+  position: absolute; z-index: 1; pointer-events: none;
+  width: 40px;
+  background: linear-gradient(90deg, #3a3020, #4a4030, #3a3020);
+  border-radius: 4px;
+}
+.pillar::after {
+  content: ''; position: absolute; top: -8px; left: -6px;
+  width: 52px; height: 12px;
+  background: linear-gradient(90deg, #5a4a2a, #6a5a3a, #5a4a2a);
+  border-radius: 2px;
+}
+/* 书架 */
+.bookshelf {
+  position: absolute; z-index: 1; pointer-events: none;
+  background: linear-gradient(90deg, #3a2818, #4a3828, #3a2818);
+  border-radius: 4px;
+  box-shadow: 0 4px 16px rgba(0,0,0,0.4);
+}
+.bookshelf::before {
+  content: ''; position: absolute;
+  inset: 8px 6px;
+  background: repeating-linear-gradient(
+    0deg, transparent 0px, transparent 12px,
+    #5a4838 12px, #5a4838 14px
+  );
+  opacity: 0.4; border-radius: 2px;
+}
+/* 烛光 */
+.candle-glow {
+  position: absolute; pointer-events: none;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(240,180,60,0.12) 0%, transparent 70%);
+  animation: glowSoft 3s ease-in-out infinite;
+}
+/* 书籍堆 */
+.book-stack {
+  position: absolute; z-index: 1; pointer-events: none;
+  font-size: 2rem; opacity: 0.6;
+}
+
+/* 场景物件定位 */
+.banner-top { top: 3%; left: 50%; transform: translateX(-50%); }
+.candle1 { top: 8%; left: 10%; width: 160px; height: 160px; }
+.candle2 { top: 8%; right: 10%; width: 160px; height: 160px; }
+
+/* 中央大桌 */
+.central-desk {
+  position: absolute; z-index: 3;
+  left: 50%; top: 52%;
+  transform: translate(-50%, -50%);
+  width: 65%; max-width: 800px;
+  height: 360px;
+  background: linear-gradient(180deg, #3a2a18, #2a1a10);
+  border-radius: 12px;
+  box-shadow: 0 6px 30px rgba(0,0,0,0.5);
+  display: flex; align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+/* 课程卷轴 */
+.course-scroll {
+  position: absolute; z-index: 5;
+  cursor: pointer;
+  transition: transform 0.3s, filter 0.3s;
+}
+.course-scroll:hover {
+  transform: translateY(-6px);
+  filter: brightness(1.2) drop-shadow(0 0 8px rgba(240,200,80,0.5));
+}
+.course-scroll .scroll-body {
+  width: 160px; height: 100px;
+  background: linear-gradient(175deg, #e8d8b0 0%, #d4c498 50%, #c8b888 100%);
+  border: 2px solid #8a7a4a;
+  border-radius: 4px 16px 4px 16px;
+  padding: 16px 14px;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+  color: #3a2a10;
+  font-size: 0.7rem;
+  text-align: center;
+  display: flex; flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+.course-scroll .scroll-icon { font-size: 1.6rem; margin-bottom: 4px; }
+.course-scroll .scroll-title {
+  font-family: var(--font-title);
+  font-weight: bold; color: #4a3020;
+  font-size: 0.75rem; margin-bottom: 2px;
+}
+.course-scroll .scroll-meta { font-size: 0.55rem; color: #6a5a3a; }
+.course-scroll.completed .scroll-body {
+  opacity: 0.6; border-color: var(--accent-emerald);
+}
+.course-scroll.locked .scroll-body {
+  opacity: 0.35; filter: grayscale(0.6);
+}
+
+/* 进度石板 */
+.progress-stone {
+  position: absolute; bottom: 6%; left: 5%;
+  z-index: 10; width: 240px;
+}
+.progress-stone .exp-bar {
+  height: 10px; margin: 8px 0;
+}
+</style>
+</head>
+<body class="scene-fade-in">
+
+<div class="scene" id="scene">
+  <!-- 背景装饰 -->
+  <div class="scene-bg">
+    <div class="pillar" style="left:6%;top:0;height:100%;"></div>
+    <div class="pillar" style="right:6%;top:0;height:100%;"></div>
+    <div class="bookshelf" style="left:9%;top:12%;width:60px;height:200px;"></div>
+    <div class="bookshelf" style="right:9%;top:12%;width:60px;height:200px;"></div>
+    <div class="bookshelf" style="left:9%;bottom:15%;width:60px;height:180px;"></div>
+    <div class="bookshelf" style="right:9%;bottom:15%;width:60px;height:180px;"></div>
+    <div class="candle-glow candle1"></div>
+    <div class="candle-glow candle2"></div>
+    <span class="book-stack" style="left:12%;top:55%;">📚</span>
+    <span class="book-stack" style="right:14%;top:58%;">📚</span>
+  </div>
+
+  <!-- 场景横幅 -->
+  <div class="scene-banner banner-top">
+    <div class="banner-text">J A V A 学 院</div>
+    <div class="banner-sub">城堡图书馆 · 编程知识的殿堂</div>
+    <div class="banner-line"></div>
+  </div>
+
+  <!-- 课程卷轴（可交互） -->
+  <div class="course-scroll" style="left:18%;top:38%;" onclick="GameState.showToast('Java基础：已完成 ✓')">
+    <div class="scroll-body">
+      <span class="scroll-icon">☕</span>
+      <span class="scroll-title">Java 基础</span>
+      <span class="scroll-meta">已掌握 · 12章</span>
+    </div>
+  </div>
+
+  <div class="course-scroll" style="left:34%;top:28%;" onclick="GameState.showToast('面向对象：已完成 ✓')">
+    <div class="scroll-body completed">
+      <span class="scroll-icon">🏗️</span>
+      <span class="scroll-title">面向对象</span>
+      <span class="scroll-meta">已掌握 · 8章</span>
+    </div>
+  </div>
+
+  <div class="course-scroll" style="left:50%;top:22%;transform:translateX(-50%);" onclick="GameState.addExp(30);GameState.showToast('开始学习集合框架！+30 EXP')">
+    <div class="scroll-body">
+      <span class="scroll-icon">📦</span>
+      <span class="scroll-title">集合框架</span>
+      <span class="scroll-meta">进行中 · 5章</span>
+    </div>
+  </div>
+
+  <div class="course-scroll locked" style="right:30%;top:30%;">
+    <div class="scroll-body">
+      <span class="scroll-icon">⚡</span>
+      <span class="scroll-title">并发编程</span>
+      <span class="scroll-meta">🔒 Lv.8解锁</span>
+    </div>
+  </div>
+
+  <div class="course-scroll locked" style="right:16%;top:42%;">
+    <div class="scroll-body">
+      <span class="scroll-icon">🚀</span>
+      <span class="scroll-title">Spring Boot</span>
+      <span class="scroll-meta">🔒 Lv.12解锁</span>
+    </div>
+  </div>
+
+  <!-- 进度石板 -->
+  <div class="stone-panel progress-stone">
+    <h3>📊 学习进度</h3>
+    <div style="display:flex;justify-content:space-between;font-size:0.65rem;">
+      <span>Java熟练度</span><span style="color:var(--accent-gold);">550/1000</span>
+    </div>
+    <div class="exp-bar"><div class="fill" style="width:55%;"></div></div>
+    <div style="font-size:0.65rem;color:var(--text-dim);margin-top:6px;">
+      已完成：24课时 · 2/5模块
+    </div>
+  </div>
+
+  <!-- NPC -->
+  <div class="scene-npc" style="right:20%;bottom:12%;" onclick="GameState.addExp(5);GameState.showToast('图书管理员：多读源码才能成长！+5 EXP')">
+    <span class="npc-sprite">🧙‍♂️</span>
+    <span class="npc-name">图书管理员</span>
+  </div>
+
+  <!-- 返回 -->
+  <a href="index.html" class="exit-portal back-to-map">🚪 返回世界地图</a>
+</div>
+
+<div class="scene-toast" id="game-toast"></div>
+
+<script src="../js/game-core.js"></script>
+</body>
+</html>
